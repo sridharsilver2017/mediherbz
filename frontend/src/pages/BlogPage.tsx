@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Clock, User } from 'lucide-react';
 import { BlogPost } from '../types';
 import { api } from '../api/client';
+import { TranslatedText } from '../i18n/dynamicTranslate';
 
 export const BlogPage: React.FC = () => {
   const [blogs, setBlogs] = useState<BlogPost[]>([]);
@@ -14,12 +15,14 @@ export const BlogPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
       <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs font-bold text-[#18833B] uppercase tracking-wider">Ayurvedic Journal</span>
+        <span className="text-xs font-bold text-[#18833B] uppercase tracking-wider">
+          <TranslatedText text="Ayurvedic Journal" />
+        </span>
         <h1 className="text-3xl sm:text-4xl font-black text-[#26352A] font-serif">
-          Insights on Holistic Health, Herbs &amp; Radiance
+          <TranslatedText text="Insights on Holistic Health, Herbs & Radiance" />
         </h1>
         <p className="text-xs sm:text-sm text-stone-500">
-          Educational articles, classical ingredient spotlights, and daily wellness rituals curated by Ayurvedic doctors.
+          <TranslatedText text="Educational articles, classical ingredient spotlights, and daily wellness rituals curated by Ayurvedic doctors." />
         </p>
       </div>
 
@@ -40,7 +43,7 @@ export const BlogPage: React.FC = () => {
               <div className="p-6 space-y-3">
                 <div className="flex items-center justify-between text-xs text-stone-400">
                   <span className="bg-[#18833B]/10 text-[#18833B] font-bold px-2.5 py-0.5 rounded-full">
-                    {blog.category}
+                    <TranslatedText text={blog.category} />
                   </span>
                   <span className="flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5" /> {blog.read_time}
@@ -48,11 +51,11 @@ export const BlogPage: React.FC = () => {
                 </div>
                 <Link to={`/blog/${blog.slug}`}>
                   <h2 className="font-bold text-lg text-[#26352A] hover:text-[#18833B] transition-colors line-clamp-2 leading-snug">
-                    {blog.title}
+                    <TranslatedText text={blog.title} />
                   </h2>
                 </Link>
                 <p className="text-xs text-stone-500 line-clamp-3 leading-relaxed">
-                  {blog.excerpt}
+                  <TranslatedText text={blog.excerpt} />
                 </p>
               </div>
             </div>

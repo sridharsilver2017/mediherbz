@@ -3,12 +3,16 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Clock, User, Calendar, Tag, Share2, Sparkles, ChevronRight } from 'lucide-react';
 import { BlogPost } from '../types';
 import { api } from '../api/client';
+import { TranslatedText, useTranslatedText } from '../i18n/dynamicTranslate';
 
 export const BlogDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const [blog, setBlog] = useState<BlogPost | null>(null);
   const [recentBlogs, setRecentBlogs] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const translatedContent = useTranslatedText(
+    blog?.content ? blog.content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : ''
+  );
 
   useEffect(() => {
     async function loadPost() {
@@ -69,15 +73,15 @@ export const BlogDetailPage: React.FC = () => {
       <header className="space-y-4">
         <div className="inline-flex items-center gap-2 bg-[#18833B]/10 text-[#18833B] font-bold text-xs px-3.5 py-1 rounded-full uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>{blog.category}</span>
+          <span><TranslatedText text={blog.category} /></span>
         </div>
 
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#26352A] font-serif leading-[1.18]">
-          {blog.title}
+          <TranslatedText text={blog.title} />
         </h1>
 
         <p className="text-sm sm:text-base text-stone-600 font-normal leading-relaxed">
-          {blog.excerpt}
+          <TranslatedText text={blog.excerpt} />
         </p>
 
         {/* Metadata bar */}
@@ -106,7 +110,7 @@ export const BlogDetailPage: React.FC = () => {
       {/* Main Rich Content */}
       <div
         className="prose prose-stone max-w-none prose-headings:font-serif prose-headings:text-[#26352A] prose-p:text-stone-700 prose-p:leading-relaxed prose-p:text-sm sm:prose-p:text-base prose-strong:text-[#18833B] prose-a:text-[#18833B] prose-a:underline"
-        dangerouslySetInnerHTML={{ __html: blog.content }}
+        dangerouslySetInnerHTML={{ __html: translatedContent || blog.content }}
       />
 
       {/* Tags & Share */}
