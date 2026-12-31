@@ -28,6 +28,48 @@ export function decodeHtmlEntities(str?: string): string {
     .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)));
 }
 
+function extractHerbalFields(shortDesc: string, existing?: Product['herbal_fields']): Product['herbal_fields'] {
+  const clean = decodeHtmlEntities(shortDesc || '').replace(/\s+/g, ' ').trim();
+  const getField = (label: string) => {
+    const re = new RegExp(`${label}:\\s*([^;\\n]+?)(?=\\s+(?:Color|Item Form|Material|Ingredients|Key Features|Target Audience|Storage Instructions|Package Contents):|$)`, 'i');
+    const m = clean.match(re);
+    return m ? m[1].trim().replace(/;$/, '') : '';
+  };
+
+  const ingText = getField('Ingredients');
+  const parsedIngredients = ingText
+    ? ingText.split(/,|&|\band\b/i).map((s) => s.trim()).filter((s) => s.length > 1)
+    : [];
+
+  const itemForm = getField('Item Form');
+  const pkgContents = getField('Package Contents');
+  const keyFeatures = getField('Key Features');
+  const storage = getField('Storage Instructions');
+  const targetAudience = getField('Target Audience');
+
+  return {
+    botanical_name: existing?.botanical_name || 'Ayurvedic Botanical Formula',
+    common_name: existing?.common_name,
+    ingredients: parsedIngredients.length > 0
+      ? parsedIngredients
+      : (existing?.ingredients || ['Pure Herbal Extracts', 'Natural Plant Ingredients']),
+    composition: keyFeatures || existing?.composition || '100% Natural Plant Ingredients & Essential Aromatic Oils.',
+    product_origin: 'Hyderabad, India',
+    product_form: itemForm || existing?.product_form || 'Herbal Formulation',
+    net_quantity: pkgContents || existing?.net_quantity || 'Standard Pack',
+    directions_for_use: existing?.directions_for_use || 'Use as directed on label.',
+    recommended_usage: targetAudience ? `Suitable for: ${targetAudience}` : (existing?.recommended_usage || 'Daily wellness & personal care'),
+    precautions: storage || existing?.precautions || 'Keep away from direct sunlight. Store in a cool, dry place.',
+    manufacturer: 'Mediherbz Herbal',
+    licence_number: existing?.licence_number || 'AYUSH / GMP Certified',
+    batch_number: existing?.batch_number || 'MED2026-LIVE',
+    country_of_origin: existing?.country_of_origin || 'India',
+    manufacturing_date: existing?.manufacturing_date || '2026-08',
+    expiry_date: existing?.expiry_date || '24 Months from Mfg',
+    certifications: existing?.certifications || ['GMP Certified', '100% Natural', 'Cruelty Free'],
+  };
+}
+
 /**
  * Global Edge CDN Image Optimizer
  * Routes WordPress media uploads through WordPress Photon CDN (i0.wp.com).
@@ -158,6 +200,8 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
                 }))
               : (seed?.categories || []);
 
+            const cleanShortDesc = decodeHtmlEntities(wp.short_description?.replace(/<[^>]*>/g, '').trim()) || seed?.short_description || '';
+
             return {
               id: wp.id,
               name: decodeHtmlEntities(wp.name) || wp.slug,
@@ -167,7 +211,7 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
               sale_price: liveSale,
               discount_percentage: discountPct,
               on_sale: Boolean(wp.on_sale || liveRegular > livePrice),
-              short_description: decodeHtmlEntities(wp.short_description?.replace(/<[^>]*>/g, '').trim()) || seed?.short_description || '',
+              short_description: cleanShortDesc,
               description: wp.description || seed?.description || '',
               categories: liveCategories,
               images: liveImages,
@@ -177,11 +221,7 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
               stock_quantity: 50,
               sku: wp.sku || seed?.sku || `MED-${wp.id}`,
               type: 'simple',
-              herbal_fields: seed?.herbal_fields || {
-                botanical_name: 'Ayurvedic Botanical Formula',
-                ingredients: ['Pure Herbal Extracts', 'Cold Pressed Oils'],
-                directions_for_use: 'Use as directed on label.',
-              },
+              herbal_fields: extractHerbalFields(cleanShortDesc, seed?.herbal_fields),
               featured: true,
               bestseller: true,
               new_arrival: false,
@@ -602,9 +642,10 @@ export const api = {
               }))
             : (seed?.categories || [{ id: 17, name: 'Ayurvedic Products', slug: 'ayurvedic-products' }]);
 
+          const cleanShortDesc = decodeHtmlEntities((liveP.short_description || seed?.short_description || '').replace(/<[^>]*>/g, '').trim());
           const merged: Product = {
             id: liveP.id,
-            name: liveP.name?.replace(/&amp;/g, '&') || seed?.name || 'Mediherbz Herbal Product',
+            name: decodeHtmlEntities(liveP.name) || seed?.name || 'Mediherbz Herbal Product',
             slug: liveP.slug || slug,
             price: Number(liveP.price) || seed?.price || 649,
             regular_price: Number(liveP.regular_price) || seed?.regular_price || liveP.price,
@@ -614,39 +655,18 @@ export const api = {
               liveP.regular_price > liveP.price
                 ? Math.round(((liveP.regular_price - liveP.price) / liveP.regular_price) * 100)
                 : 0,
-            short_description:
-              (liveP.short_description || seed?.short_description || '').replace(/<[^>]*>/g, '').trim(),
+            short_description: cleanShortDesc,
             description: liveP.description || seed?.description || '',
             categories: productCategories,
             images: productImages,
             rating: Number(liveP.rating) || seed?.rating || 4.9,
             rating_count: Number(liveP.rating_count) || seed?.rating_count || 128,
-            in_stock: liveP.in_stock !== false && (liveP.stock_quantity === undefined || liveP.stock_quantity > 0),
-            stock_quantity: liveP.stock_quantity !== undefined ? Number(liveP.stock_quantity) : (seed?.stock_quantity ?? 49),
+            in_stock: liveP.in_stock !== false,
+            stock_quantity: liveP.stock_quantity ? Number(liveP.stock_quantity) : (seed?.stock_quantity ?? 50),
             sku: liveP.sku || seed?.sku || `MED-${liveP.id}`,
             type: liveP.type || 'simple',
             variations: seed?.variations || [],
-            herbal_fields: {
-              botanical_name: liveP.herbal_fields?.botanical_name || seed?.herbal_fields?.botanical_name || 'Ayurvedic Botanical Formula',
-              common_name: liveP.herbal_fields?.common_name || seed?.herbal_fields?.common_name,
-              ingredients: (liveP.herbal_fields?.ingredients && liveP.herbal_fields.ingredients.filter(Boolean).length > 0)
-                ? liveP.herbal_fields.ingredients
-                : (seed?.herbal_fields?.ingredients || ['Pure Herbal Extracts', 'Cold Pressed Essential Oils', 'Organic Botanical Actives']),
-              composition: liveP.herbal_fields?.composition || seed?.herbal_fields?.composition || 'Standard Ayurvedic Pharmacopoeia classical decoction ratio.',
-              product_origin: liveP.herbal_fields?.product_origin || seed?.herbal_fields?.product_origin || 'Kerala, India',
-              product_form: liveP.herbal_fields?.product_form || seed?.herbal_fields?.product_form || 'Standard Pack',
-              net_quantity: liveP.herbal_fields?.net_quantity || seed?.herbal_fields?.net_quantity || '100ml / Standard Size',
-              directions_for_use: liveP.herbal_fields?.directions_for_use || seed?.herbal_fields?.directions_for_use || 'Take adequate amount as directed on label. Store in a cool dry place.',
-              recommended_usage: liveP.herbal_fields?.recommended_usage || seed?.herbal_fields?.recommended_usage || 'Twice daily or as advised by an Ayurvedic physician.',
-              precautions: liveP.herbal_fields?.precautions || seed?.herbal_fields?.precautions || 'For external or dietary use as indicated. Do a patch test before first topical use.',
-              licence_number: liveP.herbal_fields?.licence_number || seed?.herbal_fields?.licence_number || 'AYUSH-DL-2024-MH89',
-              batch_number: liveP.herbal_fields?.batch_number || seed?.herbal_fields?.batch_number || 'MED2026-LIVE',
-              manufacturer: liveP.herbal_fields?.manufacturer || seed?.herbal_fields?.manufacturer || 'Mediherbz Laboratories Pvt Ltd',
-              country_of_origin: liveP.herbal_fields?.country_of_origin || seed?.herbal_fields?.country_of_origin || 'India',
-              manufacturing_date: liveP.herbal_fields?.manufacturing_date || seed?.herbal_fields?.manufacturing_date || '2026-08',
-              expiry_date: liveP.herbal_fields?.expiry_date || seed?.herbal_fields?.expiry_date || '24 Months from Mfg',
-              certifications: seed?.herbal_fields?.certifications || ['GMP Certified', 'AYUSH Premium Mark', '100% Organic', 'Cruelty Free'],
-            },
+            herbal_fields: extractHerbalFields(cleanShortDesc, liveP.herbal_fields || seed?.herbal_fields),
             featured: seed?.featured ?? true,
             bestseller: seed?.bestseller ?? true,
             new_arrival: seed?.new_arrival ?? false,
