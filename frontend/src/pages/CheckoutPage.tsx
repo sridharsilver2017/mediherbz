@@ -52,6 +52,7 @@ export const CheckoutPage: React.FC = () => {
   const { profile, getDefaultAddress, addAddress, addOrder, savedAddresses } = useUserStore();
 
   const [paymentMethod] = useState<'upi'>('upi');
+  const [showUpiStep, setShowUpiStep] = useState(false);
   const [upiId, setUpiId] = useState<string>('9848125423@ybl');
   const [upiName, setUpiName] = useState<string>('Mediherbz Herbal');
   const [utrNumber, setUtrNumber] = useState<string>('');
@@ -143,6 +144,16 @@ export const CheckoutPage: React.FC = () => {
 
   const onSubmit = async (data: CheckoutFormValues) => {
     if (items.length === 0) return;
+
+    if (!showUpiStep) {
+      setOrderError(null);
+      setShowUpiStep(true);
+      setTimeout(() => {
+        document.getElementById('upi-payment-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+      return;
+    }
+
     const cleanUtr = utrNumber.trim();
     if (!/^[A-Za-z0-9]{12,22}$/.test(cleanUtr)) {
       setOrderError('Please enter a valid 12-digit UPI Transaction ID / UTR number (letters/numbers only, 12–22 characters).');
@@ -530,8 +541,9 @@ export const CheckoutPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Payment Method Selector */}
-          <div className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-4">
+          {/* Payment Method Selector (Shown after Step 1 Shipping submit) */}
+          {showUpiStep && (
+          <div id="upi-payment-section" className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-4">
             <h2 className="font-bold text-base text-[#26352A] border-b border-stone-100 pb-3">
               2. Pay via Direct UPI
             </h2>
@@ -642,6 +654,7 @@ export const CheckoutPage: React.FC = () => {
               </div>
             </div>
           </div>
+          )}
         </div>
 
         {/* Order Summary & Place Order */}
@@ -716,6 +729,10 @@ export const CheckoutPage: React.FC = () => {
             >
               {processing ? (
                 <span>Confirming Order...</span>
+              ) : !showUpiStep ? (
+                <>
+                  <ArrowRight className="w-4 h-4" /> Proceed to Pay via Direct UPI (₹{grandTotal})
+                </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4" /> Confirm &amp; Place UPI Order (₹{grandTotal})
