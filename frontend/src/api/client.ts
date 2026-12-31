@@ -712,54 +712,34 @@ export const api = {
       if (stored) customReviews = JSON.parse(stored);
     } catch {}
 
-    const seedReviews: ProductReview[] = [
-      {
-        id: `seed-1-${productId}`,
-        product_id: productId,
-        reviewer_name: 'Ananya Sharma',
-        rating: 5,
-        title: 'Remarkable visible results in 2 weeks!',
-        review: 'Authentic Ayurvedic formulation. The herbal fragrance is completely pure and unadulterated. Visible improvement in vitality and texture.',
-        date: '3 days ago',
-        verified: true,
-        helpful_count: 14,
-      },
-      {
-        id: `seed-2-${productId}`,
-        product_id: productId,
-        reviewer_name: 'Dr. Rajesh Nair',
-        rating: 5,
-        title: 'Authentic classical decoction process',
-        review: 'As an Ayurvedic practitioner, I appreciate the batch transparency and absence of mineral oils or chemical preservatives. Highly recommended.',
-        date: '1 week ago',
-        verified: true,
-        helpful_count: 22,
-      },
-      {
-        id: `seed-3-${productId}`,
-        product_id: productId,
-        reviewer_name: 'Pooja Venkatesh',
-        rating: 5,
-        title: 'Eco packaging & fast safe delivery',
-        review: 'Packaged very securely with tamper-evident seal. Arrived within 48 hours in Bangalore. Wonderful product quality.',
-        date: '2 weeks ago',
-        verified: true,
-        helpful_count: 9,
-      },
-      {
-        id: `seed-4-${productId}`,
-        product_id: productId,
-        reviewer_name: 'Vikram Mehta',
-        rating: 4,
-        title: 'Very good formulation',
-        review: 'High efficacy and pleasant natural consistency. A staple in our family routine now.',
-        date: '3 weeks ago',
-        verified: true,
-        helpful_count: 6,
-      },
-    ];
+    let wpReviews: ProductReview[] = [];
+    try {
+      const siteRoot = WP_API_URL.split('/wp-json/')[0];
+      const cb = Math.floor(Date.now() / 60000);
+      const res = await fetch(`${siteRoot}/wp-json/wc/store/v1/products/reviews?product_id=${productId}&per_page=50&_cb=${cb}`, {
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          wpReviews = data.map((r: any) => ({
+            id: `wp-${r.id}`,
+            product_id: Number(r.product_id) || productId,
+            reviewer_name: decodeHtmlEntities(r.reviewer) || 'Customer',
+            rating: Number(r.rating) || 5,
+            title: '',
+            review: decodeHtmlEntities((r.review || '').replace(/<[^>]*>/g, '').trim()),
+            date: r.date_created_gmt ? new Date(r.date_created_gmt).toLocaleDateString('en-IN') : 'Verified',
+            verified: Boolean(r.verified),
+            helpful_count: 0,
+          }));
+        }
+      }
+    } catch (e) {
+      console.warn('Could not fetch WP product reviews', e);
+    }
 
-    return [...customReviews, ...seedReviews];
+    return [...customReviews, ...wpReviews];
   },
 
   submitProductReview: async (review: {

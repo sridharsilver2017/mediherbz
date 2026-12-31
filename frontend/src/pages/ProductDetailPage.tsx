@@ -260,10 +260,10 @@ export const ProductDetailPage: React.FC = () => {
   };
 
   // Review statistics calculation
-  const totalReviewsCount = Math.max(reviews.length, product.rating_count || 12);
+  const totalReviewsCount = reviews.length;
   const avgRating = reviews.length > 0
     ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-    : product.rating.toFixed(1);
+    : '0.0';
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10 sm:space-y-14 pb-28 lg:pb-16">
@@ -643,14 +643,6 @@ export const ProductDetailPage: React.FC = () => {
               }`}
             >
               Directions &amp; Precautions
-            </button>
-            <button
-              onClick={() => setActiveTab('compliance')}
-              className={`pb-3 sm:pb-4 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === 'compliance' ? 'border-[#18833B] text-[#18833B]' : 'border-transparent text-stone-500 hover:text-stone-800'
-              }`}
-            >
-              AYUSH &amp; Traceability
             </button>
             <button
               onClick={() => setActiveTab('reviews')}
