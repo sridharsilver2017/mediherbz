@@ -11,6 +11,23 @@ interface CacheEntry<T> {
   timestamp: number;
 }
 
+export function decodeHtmlEntities(str?: string): string {
+  if (!str || typeof str !== 'string') return '';
+  return str
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0*39;|&apos;/g, "'")
+    .replace(/&ndash;|&#8211;/g, '–')
+    .replace(/&mdash;|&#8212;/g, '—')
+    .replace(/&rsquo;|&#8217;/g, '’')
+    .replace(/&lsquo;|&#8216;/g, '‘')
+    .replace(/&rdquo;|&#8221;/g, '”')
+    .replace(/&ldquo;|&#8220;/g, '“')
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)));
+}
+
 /**
  * Global Edge CDN Image Optimizer
  * Routes WordPress media uploads through WordPress Photon CDN (i0.wp.com).
@@ -107,7 +124,10 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
     // Attempt 1: Fetch live WooCommerce products with real live prices from WooCommerce Store API
     try {
       const siteRoot = WP_API_URL.split('/wp-json/')[0];
-      const wcRes = await fetch(`${siteRoot}/wp-json/wc/store/v1/products?per_page=50`);
+      const cb = Math.floor(Date.now() / 60000);
+      const wcRes = await fetch(`${siteRoot}/wp-json/wc/store/v1/products?per_page=50&_cb=${cb}`, {
+        cache: 'no-store',
+      });
       if (wcRes.ok) {
         const wcProducts = await wcRes.json();
         if (Array.isArray(wcProducts) && wcProducts.length > 0) {
@@ -126,28 +146,28 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
               ? wp.images.map((img: any) => ({
                   id: img.id,
                   src: optimizeImageUrl(img.src),
-                  alt: img.alt || wp.name?.replace(/&amp;/g, '&'),
+                  alt: decodeHtmlEntities(img.alt || wp.name),
                 }))
               : (seed?.images || []);
 
             const liveCategories = Array.isArray(wp.categories) && wp.categories.length > 0
               ? wp.categories.map((c: any) => ({
                   id: c.id,
-                  name: c.name?.replace(/&amp;/g, '&'),
+                  name: decodeHtmlEntities(c.name),
                   slug: c.slug,
                 }))
               : (seed?.categories || []);
 
             return {
               id: wp.id,
-              name: wp.name?.replace(/&amp;/g, '&') || wp.slug,
+              name: decodeHtmlEntities(wp.name) || wp.slug,
               slug: wp.slug,
               price: livePrice,
               regular_price: liveRegular,
               sale_price: liveSale,
               discount_percentage: discountPct,
               on_sale: Boolean(wp.on_sale || liveRegular > livePrice),
-              short_description: wp.short_description?.replace(/<[^>]*>/g, '').trim() || seed?.short_description || '',
+              short_description: decodeHtmlEntities(wp.short_description?.replace(/<[^>]*>/g, '').trim()) || seed?.short_description || '',
               description: wp.description || seed?.description || '',
               categories: liveCategories,
               images: liveImages,
@@ -197,23 +217,49 @@ async function fetchLiveCategoriesNetwork(): Promise<ProductCategory[]> {
     let cats: ProductCategory[] = [];
     try {
       const siteRoot = WP_API_URL.split('/wp-json/')[0];
-      const res = await fetch(`${siteRoot}/wp-json/wp/v2/product_cat?per_page=50&_embed`);
-      if (res.ok) {
-        const wpCats = await res.json();
-        if (Array.isArray(wpCats) && wpCats.length > 0) {
-          cats = wpCats
+      const cb = Math.floor(Date.now() / 60000);
+      const wcCatRes = await fetch(`${siteRoot}/wp-json/wc/store/v1/products/categories?per_page=50&_cb=${cb}`, {
+        cache: 'no-store',
+      });
+      if (wcCatRes.ok) {
+        const wcCats = await wcCatRes.json();
+        if (Array.isArray(wcCats) && wcCats.length > 0) {
+          cats = wcCats
             .filter((c: any) => c.slug !== 'uncategorized' && Number(c.count) > 0)
             .map((c: any) => {
               const matchingSeed = INITIAL_CATEGORIES.find((sc) => sc.slug === c.slug);
               return {
                 id: c.id,
-                name: c.name?.replace(/&amp;/g, '&'),
+                name: decodeHtmlEntities(c.name),
                 slug: c.slug,
                 description: c.description || matchingSeed?.description,
                 count: Number(c.count),
-                image: optimizeImageUrl(matchingSeed?.image || `https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/11/category-${c.slug}.jpg`),
+                image: optimizeImageUrl(c.image?.src || matchingSeed?.image || 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg'),
               };
             });
+        }
+      }
+      if (cats.length === 0) {
+        const res = await fetch(`${siteRoot}/wp-json/wp/v2/product_cat?per_page=50&_embed&_cb=${cb}`, {
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const wpCats = await res.json();
+          if (Array.isArray(wpCats) && wpCats.length > 0) {
+            cats = wpCats
+              .filter((c: any) => c.slug !== 'uncategorized' && Number(c.count) > 0)
+              .map((c: any) => {
+                const matchingSeed = INITIAL_CATEGORIES.find((sc) => sc.slug === c.slug);
+                return {
+                  id: c.id,
+                  name: c.name?.replace(/&amp;/g, '&'),
+                  slug: c.slug,
+                  description: c.description || matchingSeed?.description,
+                  count: Number(c.count),
+                  image: optimizeImageUrl(matchingSeed?.image || 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg'),
+                };
+              });
+          }
         }
       }
     } catch (e) {
