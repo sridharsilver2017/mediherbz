@@ -40,7 +40,11 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({ se
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const rawWhatsapp = settings?.social_links?.whatsapp || 'https://wa.me/919848125423';
+  const configuredWa = settings?.social_links?.whatsapp;
+  const rawWhatsapp =
+    configuredWa && !configuredWa.includes('9876543210')
+      ? configuredWa
+      : 'https://wa.me/919848125423';
   const whatsappBase = rawWhatsapp.startsWith('http')
     ? rawWhatsapp
     : `https://wa.me/${rawWhatsapp.replace(/\D/g, '')}`;

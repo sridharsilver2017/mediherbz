@@ -20,7 +20,7 @@ export const INITIAL_BRAND_SETTINGS: BrandSettings = {
     instagram: 'https://instagram.com/mediherbz',
     facebook: 'https://facebook.com/mediherbz',
     youtube: 'https://youtube.com/@mediherbz',
-    whatsapp: 'https://wa.me/919876543210',
+    whatsapp: 'https://wa.me/919848125423',
   },
   announcement_bar: {
     // Set enabled to true to show, or false to hide the top announcement header

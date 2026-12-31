@@ -65,7 +65,7 @@ export const PrintSlipModal: React.FC<PrintSlipModalProps> = ({ order, onClose }
             <div>
               <h1 className="text-2xl font-black text-[#18833B] tracking-tight uppercase">MEDIHERBZ</h1>
               <p className="text-[11px] text-stone-500 font-medium">AYUSH Certified Botanical Care</p>
-              <p className="text-[10px] text-stone-400 mt-1">support@mediherbz.com • +91 98765 43210</p>
+              <p className="text-[10px] text-stone-400 mt-1">mediherbz@gmail.com • +91 984 8125 423</p>
             </div>
             <div className="text-right">
               <span className="text-lg font-black font-mono text-stone-900 block">{order.order_number}</span>

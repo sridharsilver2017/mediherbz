@@ -104,7 +104,7 @@ class Mediherbz_Admin_Settings {
                     </tr>
                     <tr>
                         <th scope="row">Support Phone / WhatsApp</th>
-                        <td><input type="text" name="mediherbz_brand_settings[support_phone]" value="<?php echo esc_attr($settings['support_phone'] ?? '+91 98765 43210'); ?>" class="regular-text" /></td>
+                        <td><input type="text" name="mediherbz_brand_settings[support_phone]" value="<?php echo esc_attr($settings['support_phone'] ?? '+91 984 8125 423'); ?>" class="regular-text" /></td>
                     </tr>
                     <tr>
                         <th scope="row">Physical Lab Address</th>

@@ -14,9 +14,14 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({ settings, 
     settings?.message ||
     'Mediherbz is currently undergoing scheduled wellness upgrades and inventory replenishment. We will be back online shortly with fresh Ayurvedic harvests!';
   const expectedTime = settings?.expected_back_time || 'Back online shortly';
-  const phone = brandSettings?.support_phone || '+91 98765 43210';
-  const email = brandSettings?.contact_email || 'care@mediherbz.com';
-  const whatsappUrl = brandSettings?.social_links?.whatsapp || 'https://wa.me/919876543210';
+  const phone = brandSettings?.support_phone && !brandSettings.support_phone.includes('98765 43210')
+    ? brandSettings.support_phone
+    : '+91 984 8125 423';
+  const email = brandSettings?.contact_email || 'mediherbz@gmail.com';
+  const rawWa = brandSettings?.social_links?.whatsapp;
+  const whatsappUrl = rawWa && !rawWa.includes('9876543210')
+    ? rawWa
+    : 'https://wa.me/919848125423';
 
   return (
     <div className="min-h-screen bg-[#FAF9F2] text-[#26352A] flex flex-col justify-between p-4 sm:p-8 font-sans selection:bg-[#18833B] selection:text-white">

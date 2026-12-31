@@ -19,7 +19,7 @@ class Mediherbz_Activator {
                 'orange_color'    => '#F28A13',
                 'cream_bg'        => '#FAF9F2',
                 'contact_email'   => 'care@mediherbz.com',
-                'support_phone'   => '+91 98765 43210',
+                'support_phone'   => '+91 984 8125 423',
                 'address'         => 'Mediherbz Herbal Laboratories, Botanical Park, Kerala, India',
                 'currency'        => 'INR',
                 'currency_symbol' => '₹',

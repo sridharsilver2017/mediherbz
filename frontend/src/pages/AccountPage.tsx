@@ -1040,7 +1040,7 @@ export const AccountPage: React.FC = () => {
                   {/* Footer Actions: Track, Reorder, WhatsApp Care */}
                   <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <a
-                      href={`https://wa.me/919876543210?text=${encodeURIComponent(
+                      href={`https://wa.me/919848125423?text=${encodeURIComponent(
                         `Hi Mediherbz Care, I need assistance regarding my Order #${o.order_number}`
                       )}`}
                       target="_blank"
