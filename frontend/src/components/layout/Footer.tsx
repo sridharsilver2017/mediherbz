@@ -1,8 +1,21 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Leaf, Award, Truck, Mail, Phone, MapPin, Share2 } from 'lucide-react';
+import { api } from '../../api/client';
+import { ProductCategory } from '../../types';
 
 export const Footer: React.FC = () => {
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    api.getCategories().then((cats) => {
+      if (active && Array.isArray(cats)) {
+        setCategories(cats);
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   return (
     <footer className="bg-[#12632F] text-white pt-12 sm:pt-16 pb-28 lg:pb-10 border-t border-[#18833B]/40">
       {/* Trust Badges Bar */}
@@ -64,12 +77,18 @@ export const Footer: React.FC = () => {
           <div>
             <h3 className="font-semibold text-sm text-[#A6C928] uppercase tracking-wider mb-4">Shop Categories</h3>
             <ul className="space-y-2.5 text-sm text-white/80">
-              <li><Link to="/shop?category=herbal-hair-care" className="hover:text-[#A6C928] transition-colors">Herbal Hair Oils</Link></li>
-              <li><Link to="/shop?category=herbal-skin-care" className="hover:text-[#A6C928] transition-colors">Herbal Skin Serums</Link></li>
-              <li><Link to="/shop?category=ayurvedic-products" className="hover:text-[#A6C928] transition-colors">Classical Ayurvedic</Link></li>
-              <li><Link to="/shop?category=herbal-supplements" className="hover:text-[#A6C928] transition-colors">Organic Supplements</Link></li>
-              <li><Link to="/shop?category=herbal-kits-combos" className="hover:text-[#A6C928] transition-colors">Combos &amp; Kits</Link></li>
-              <li><Link to="/shop" className="hover:text-[#A6C928] transition-colors font-medium">Browse All (11)</Link></li>
+              {categories.slice(0, 6).map((cat) => (
+                <li key={cat.id}>
+                  <Link to={`/shop?category=${cat.slug}`} className="hover:text-[#A6C928] transition-colors">
+                    {cat.name}
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link to="/shop" className="hover:text-[#A6C928] transition-colors font-medium">
+                  Browse All{categories.length > 0 ? ` (${categories.length})` : ''}
+                </Link>
+              </li>
             </ul>
           </div>
 
