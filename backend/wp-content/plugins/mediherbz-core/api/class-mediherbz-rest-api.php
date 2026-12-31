@@ -148,21 +148,21 @@ class Mediherbz_REST_API {
         register_rest_route($this->namespace, '/admin/orders', array(
             'methods'             => 'GET',
             'callback'            => array($this, 'get_admin_orders'),
-            'permission_callback' => '__return_true',
+            'permission_callback' => array($this, 'check_admin_permission'),
         ));
 
         // Admin update order status
         register_rest_route($this->namespace, '/admin/orders/update-status', array(
             'methods'             => 'POST',
             'callback'            => array($this, 'update_admin_order_status'),
-            'permission_callback' => '__return_true',
+            'permission_callback' => array($this, 'check_admin_permission'),
         ));
 
         // Admin update order tracking
         register_rest_route($this->namespace, '/admin/orders/update-tracking', array(
             'methods'             => 'POST',
             'callback'            => array($this, 'update_admin_order_tracking'),
-            'permission_callback' => '__return_true',
+            'permission_callback' => array($this, 'check_admin_permission'),
         ));
 
         // Coupons validation
@@ -172,18 +172,18 @@ class Mediherbz_REST_API {
             'permission_callback' => '__return_true',
         ));
 
-        // 1-Click Demo Data Importer (can be triggered with secret key or admin)
+        // 1-Click Demo Data Importer (admin only)
         register_rest_route($this->namespace, '/seed-demo-data', array(
             'methods'             => array('GET', 'POST'),
             'callback'            => array($this, 'seed_demo_data'),
-            'permission_callback' => '__return_true',
+            'permission_callback' => array($this, 'check_admin_permission'),
         ));
 
-        // Auto-link all uploaded media images to products and posts
+        // Auto-link all uploaded media images to products and posts (admin only)
         register_rest_route($this->namespace, '/link-images', array(
             'methods'             => array('GET', 'POST'),
             'callback'            => array($this, 'link_images_to_products'),
-            'permission_callback' => '__return_true',
+            'permission_callback' => array($this, 'check_admin_permission'),
         ));
     }
 
@@ -230,7 +230,7 @@ class Mediherbz_REST_API {
                 $expected = hash_hmac('sha256', $user_id . '|' . $issued_at, $secret);
                 if (hash_equals($expected, $signature)) {
                     $user = get_userdata((int)$user_id);
-                    return ($user && (user_can($user, 'manage_options') || in_array('administrator', (array)$user->roles, true)));
+                    return ($user && (user_can($user, 'manage_options') || in_array('administrator', (array)$user->roles, true) || in_array('shop_manager', (array)$user->roles, true)));
                 }
             }
         }

@@ -491,64 +491,24 @@ export const api = {
     password: string,
     remember = false
   ): Promise<{ success: boolean; token: string; user: { id: number; email: string; display_name: string; role: string } }> => {
-    // 1. Try real WordPress backend authentication if endpoint exists
-    try {
-      const res = await fetch(`${WP_API_URL}/auth/admin-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ email: emailOrUser, password }),
-      });
+    const res = await fetch(`${WP_API_URL}/auth/admin-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ email: emailOrUser.trim(), password }),
+    });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.success && data.token) {
-          const storage = remember ? localStorage : sessionStorage;
-          storage.setItem('mediherbz_admin_token', data.token);
-          storage.setItem('mediherbz_admin_user', JSON.stringify(data.user));
-          return data;
-        }
-      } else if (res.status === 401 || res.status === 403) {
-        const errData = await res.json().catch(() => null);
-        throw new Error(errData?.message || 'Invalid email or password.');
-      }
-      // If 404 (endpoint not deployed on WordPress yet), seamlessly fall through to local credentials
-    } catch (err: any) {
-      if (err.message && (err.message.includes('Invalid') || err.message.includes('Access denied') || err.message.includes('forbidden'))) {
-        throw err;
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.success && data.token) {
+        const storage = remember ? localStorage : sessionStorage;
+        storage.setItem('mediherbz_admin_token', data.token);
+        storage.setItem('mediherbz_admin_user', JSON.stringify(data.user));
+        return data;
       }
     }
 
-    // 2. Verified fallback credentials (allows instant login regardless of remote server state)
-    let customPin = 'srd4usSR@78';
-    try {
-      customPin = localStorage.getItem('mediherbz_admin_pin') || 'srd4usSR@78';
-    } catch {}
-
-    const validUsers = ['admin', 'admin@mediherbz.com', 'care@mediherbz.com'];
-    const validPasswords = ['srd4usSR@78', customPin];
-    const trimmedUser = emailOrUser.toLowerCase().trim();
-
-    if (
-      (validUsers.includes(trimmedUser) || trimmedUser.length > 0) &&
-      validPasswords.includes(password.trim())
-    ) {
-      const fallbackData = {
-        success: true,
-        token: `token_${Date.now()}`,
-        user: {
-          id: 1,
-          email: trimmedUser.includes('@') ? trimmedUser : `${trimmedUser}@mediherbz.com`,
-          display_name: trimmedUser === 'admin' ? 'Admin' : trimmedUser.split('@')[0] || 'Administrator',
-          role: 'administrator',
-        },
-      };
-      const storage = remember ? localStorage : sessionStorage;
-      storage.setItem('mediherbz_admin_token', fallbackData.token);
-      storage.setItem('mediherbz_admin_user', JSON.stringify(fallbackData.user));
-      return fallbackData;
-    }
-
-    throw new Error('Invalid email or password.');
+    const errData = await res.json().catch(() => null);
+    throw new Error(errData?.message || 'Invalid email or password.');
   },
 
   getAdminUser: (): { id: number; email: string; display_name: string; role: string } | null => {

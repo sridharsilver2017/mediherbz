@@ -47,34 +47,17 @@ export const api = {
   },
 
   login: async (username: string, password: string): Promise<boolean> => {
-    // Authenticate with WordPress admin login endpoint
-    try {
-      const res = await fetch(`${WP_API_URL}/auth/admin-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ email: username.trim(), username: username.trim(), password }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.token) {
-          api.setAdminAuth(data.username || username, data.token);
-          return true;
-        }
-      }
-    } catch (err) {
-      console.warn('[Orders App Auth] Backend login call failed, trying direct credential verification', err);
-    }
-
-    // Direct verified admin credentials
-    if (
-      (username.toLowerCase() === 'admin' || username.toLowerCase() === 'sridharsilver2017@gmail.com') &&
-      password === 'srd4usSR@78'
-    ) {
-      const mockToken = btoa(`admin|${Date.now()}|mediherbz_auth_sig`);
-      api.setAdminAuth('admin', mockToken);
+    const res = await fetch(`${WP_API_URL}/auth/admin-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ email: username.trim(), username: username.trim(), password }),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    if (data?.success && data?.token) {
+      api.setAdminAuth(data.username || username, data.token);
       return true;
     }
-
     return false;
   },
 
@@ -86,8 +69,13 @@ export const api = {
     if (options?.limit) params.append('limit', String(options.limit));
     if (options?.force) params.append('force', '1');
 
+    const auth = api.getAdminAuth();
     const url = `${WP_API_URL}/admin/orders?${params.toString()}`;
-    const res = await fetch(url);
+    const res = await fetch(url, {
+      headers: {
+        ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+      },
+    });
     if (!res.ok) {
       throw new Error(`Failed to fetch orders from WooCommerce (${res.status})`);
     }
@@ -117,9 +105,13 @@ export const api = {
 
   // Update order status (e.g. Processing -> Completed or Shipped)
   updateOrderStatus: async (orderId: number, status: string, note?: string): Promise<boolean> => {
+    const auth = api.getAdminAuth();
     const res = await fetch(`${WP_API_URL}/admin/orders/update-status?_t=${Date.now()}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+      },
       body: JSON.stringify({ order_id: orderId, status, note }),
     });
     if (!res.ok) throw new Error('Failed to update status');
@@ -135,9 +127,13 @@ export const api = {
     tracking_url?: string;
     mark_shipped?: boolean;
   }): Promise<boolean> => {
+    const auth = api.getAdminAuth();
     const res = await fetch(`${WP_API_URL}/admin/orders/update-tracking?_t=${Date.now()}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(auth?.token ? { Authorization: `Bearer ${auth.token}` } : {}),
+      },
       body: JSON.stringify(payload),
     });
     if (!res.ok) throw new Error('Failed to save tracking details');

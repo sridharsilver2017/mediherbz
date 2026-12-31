@@ -78,12 +78,14 @@ class Mediherbz_Razorpay {
 
         $key_secret = defined('MEDIHERBZ_RAZORPAY_KEY_SECRET') ? MEDIHERBZ_RAZORPAY_KEY_SECRET : get_option('mediherbz_razorpay_key_secret', '');
 
-        // Verify cryptographic signature if secret is present
-        if (!empty($key_secret)) {
-            $expected = hash_hmac('sha256', $order_id . '|' . $pay_id, $key_secret);
-            if (!hash_equals($expected, $signature)) {
-                return new WP_Error('invalid_signature', 'Cryptographic payment verification failed.', array('status' => 400));
-            }
+        // Verify cryptographic signature (never skip if secret is missing)
+        if (empty($key_secret)) {
+            return new WP_Error('missing_secret', 'Razorpay secret key is not configured on the server.', array('status' => 500));
+        }
+
+        $expected = hash_hmac('sha256', $order_id . '|' . $pay_id, $key_secret);
+        if (!hash_equals($expected, $signature)) {
+            return new WP_Error('invalid_signature', 'Cryptographic payment verification failed.', array('status' => 400));
         }
 
         // Create WooCommerce Order if WooCommerce is available
