@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Bot, X, Send, Sparkles, MessageCircle, ExternalLink } from 'lucide-react';
 import { BrandSettings, Product } from '../../types';
 import { api, getCachedProducts } from '../../api/client';
+import { useTranslation } from '../../store/languageStore';
 
 interface ChatMessage {
   id: string;
@@ -24,6 +25,7 @@ const QUICK_PROMPTS = [
 ];
 
 export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({ settings }) => {
+  const { t } = useTranslation();
   const location = useLocation();
   const isProductPage = location.pathname.startsWith('/product/');
   const [chatOpen, setChatOpen] = useState(false);
@@ -187,7 +189,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({ se
         className={`fixed left-4 sm:left-6 ${bottomOffset} z-40 group flex items-center gap-2.5 bg-[#25D366] hover:bg-[#1ebe57] text-white px-3.5 sm:px-4 h-12 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-0.5 border-2 border-white/90`}
       >
         <MessageCircle className="w-5 h-5 fill-white text-white shrink-0" />
-        <span className="hidden sm:inline text-xs font-black tracking-wide">WhatsApp</span>
+        <span className="hidden sm:inline text-xs font-black tracking-wide">{t('support.whatsapp')}</span>
       </a>
 
       {/* Bottom-Right Floating AI Chatbot Trigger */}
@@ -199,7 +201,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({ se
           className={`fixed right-4 sm:right-6 ${bottomOffset} z-40 flex items-center gap-2 bg-[#12632F] hover:bg-[#18833B] text-white px-4 h-12 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-0.5 border-2 border-white/90 cursor-pointer`}
         >
           <Sparkles className="w-4 h-4 text-[#A6C928] shrink-0" />
-          <span className="text-xs font-black tracking-wide">AI Help</span>
+          <span className="text-xs font-black tracking-wide">{t('support.aiHelp')}</span>
         </button>
       )}
 
@@ -217,10 +219,10 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({ se
                 <Bot className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black leading-tight">Mediherbz AI Advisor</h3>
+                <h3 className="text-sm font-black leading-tight">{t('support.aiTitle')}</h3>
                 <p className="text-[11px] text-emerald-100/90 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#A6C928] animate-pulse" />
-                  Ayurvedic Product &amp; Order Help
+                  {t('support.aiSubtitle')}
                 </p>
               </div>
             </div>
@@ -324,7 +326,7 @@ export const FloatingSupportWidget: React.FC<FloatingSupportWidgetProps> = ({ se
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about hair, skin, order..."
+              placeholder={t('support.aiPlaceholder')}
               className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-900 focus:outline-hidden focus:border-[#18833B]"
             />
             <button

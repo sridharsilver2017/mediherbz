@@ -5,8 +5,10 @@ import { ProductCard } from '../components/product/ProductCard';
 import { Product, ProductCategory } from '../types';
 import { api, getCachedProducts, getCachedCategories } from '../api/client';
 import { INITIAL_CATEGORIES } from '../data/mockData';
+import { useTranslation } from '../store/languageStore';
 
 export const ShopPage: React.FC = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCategory = searchParams.get('category') || 'all';
   const searchQuery = searchParams.get('search') || '';
@@ -89,7 +91,7 @@ export const ShopPage: React.FC = () => {
           <span className="text-[#18833B] font-semibold">Herbal Shop</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-black text-[#26352A] font-serif">
-          {searchQuery ? `Search results for "${searchQuery}"` : 'All Botanical Formulations'}
+          {searchQuery ? `Search results for "${searchQuery}"` : t('shop.title')}
         </h1>
         <p className="text-sm text-stone-500 mt-1">
           Showing {products.length} verified pure herbal and Ayurvedic wellness products
@@ -124,7 +126,7 @@ export const ShopPage: React.FC = () => {
                       : 'text-stone-600 hover:bg-[#FAF9F2] hover:text-[#18833B]'
                   }`}
                 >
-                  <span>All Categories</span>
+                  <span>{t('shop.allCategories')}</span>
                 </button>
                 {categories.filter((cat) => (cat.count || 0) > 0).map((cat) => (
                   <button
@@ -170,16 +172,16 @@ export const ShopPage: React.FC = () => {
 
             <div className="flex items-center gap-2 ml-auto">
               <ArrowUpDown className="w-4 h-4 text-stone-400" />
-              <span className="text-xs text-stone-500 font-medium">Sort by:</span>
+              <span className="text-xs text-stone-500 font-medium">{t('shop.sortBy')}</span>
               <select
                 value={currentSort}
                 onChange={(e) => handleSortChange(e.target.value)}
                 className="text-xs font-semibold text-stone-800 bg-stone-50 border border-stone-200 rounded-lg px-2.5 py-1.5 focus:outline-hidden"
               >
-                <option value="default">Featured / Default</option>
-                <option value="price-low">Price: Low to High</option>
-                <option value="price-high">Price: High to Low</option>
-                <option value="rating">Highest Rated</option>
+                <option value="default">{t('shop.featured')}</option>
+                <option value="price-low">{t('shop.priceLow')}</option>
+                <option value="price-high">{t('shop.priceHigh')}</option>
+                <option value="rating">{t('shop.highestRated')}</option>
               </select>
             </div>
           </div>

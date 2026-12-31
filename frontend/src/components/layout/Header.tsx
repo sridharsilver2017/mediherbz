@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
+import { useTranslation } from '../../store/languageStore';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { INITIAL_CATEGORIES, INITIAL_BRAND_SETTINGS } from '../../data/mockData';
 import { ProductCategory } from '../../types';
@@ -157,6 +158,7 @@ export const Header: React.FC = () => {
   }, []);
 
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const totalCartItems = useCartStore((state) => state.totalItems());
   const openCart = useCartStore((state) => state.openCart);
   const wishlistItems = useWishlistStore((state) => state.items);
@@ -198,11 +200,11 @@ export const Header: React.FC = () => {
               <span className="truncate sm:whitespace-normal">{announcement.text}</span>
             </div>
             <div className="hidden md:flex items-center gap-3 text-xs shrink-0">
-              <Link to="/track-order" className="hover:text-[#A6C928] transition-colors">Track Order</Link>
+              <Link to="/track-order" className="hover:text-[#A6C928] transition-colors">{t('nav.trackOrder')}</Link>
               <span>|</span>
-              <Link to="/account" className="hover:text-[#A6C928] transition-colors">My Account</Link>
+              <Link to="/account" className="hover:text-[#A6C928] transition-colors">{t('nav.myAccount')}</Link>
               <span>|</span>
-              <Link to="/about" className="hover:text-[#A6C928] transition-colors">Why Mediherbz</Link>
+              <Link to="/about" className="hover:text-[#A6C928] transition-colors">{t('nav.whyMediherbz')}</Link>
             </div>
           </div>
         )}
@@ -243,7 +245,7 @@ export const Header: React.FC = () => {
 
             {/* Desktop Nav Links - Centered relative to the header container */}
             <nav className="hidden lg:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-6 xl:gap-8 text-sm font-semibold text-[#26352A] whitespace-nowrap">
-              <Link to="/" className="hover:text-[#18833B] transition-colors">Home</Link>
+              <Link to="/" className="hover:text-[#18833B] transition-colors">{t('nav.home')}</Link>
               
               {/* Category Dropdown */}
               <div
@@ -263,7 +265,7 @@ export const Header: React.FC = () => {
                   aria-haspopup="true"
                   className="flex items-center gap-1 hover:text-[#18833B] transition-colors py-2 cursor-pointer focus:outline-hidden"
                 >
-                  <span>Categories</span>
+                  <span>{t('nav.categories')}</span>
                   <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${categoryDropdown ? 'rotate-180 text-[#18833B]' : ''}`} />
                 </button>
 
@@ -303,10 +305,10 @@ export const Header: React.FC = () => {
                 )}
               </div>
 
-              <Link to="/shop" className="hover:text-[#18833B] transition-colors">Shop All</Link>
-              <Link to="/about" className="hover:text-[#18833B] transition-colors">Our Story</Link>
-              <Link to="/blog" className="hover:text-[#18833B] transition-colors">Wellness Journal</Link>
-              <Link to="/contact" className="hover:text-[#18833B] transition-colors">Contact</Link>
+              <Link to="/shop" className="hover:text-[#18833B] transition-colors">{t('nav.shopAll')}</Link>
+              <Link to="/about" className="hover:text-[#18833B] transition-colors">{t('nav.ourStory')}</Link>
+              <Link to="/blog" className="hover:text-[#18833B] transition-colors">{t('nav.journal')}</Link>
+              <Link to="/contact" className="hover:text-[#18833B] transition-colors">{t('nav.contact')}</Link>
             </nav>
 
             {/* Action Icons */}
@@ -362,7 +364,7 @@ export const Header: React.FC = () => {
                 aria-label="Shopping Cart"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span className="hidden sm:inline">Cart</span>
+                <span className="hidden sm:inline">{t('nav.cart')}</span>
                 <span className="bg-[#A6C928] text-[#12632F] font-bold text-[11px] sm:text-xs px-1.5 py-0.5 rounded-full">
                   {totalCartItems}
                 </span>

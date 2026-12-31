@@ -74,14 +74,3 @@ body.is-scrolling *,
   -ms-overflow-style: none !important;
   scrollbar-width: none !important;
 }
-
-/* Hide default Google Translate top toolbar so custom Mediherbz language selector stays clean */
-.goog-te-banner-frame.skiptranslate,
-.VIpgJd-ZVi9od-ORHb-OEVmcd,
-.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
-#goog-gt-tt {
-  display: none !important;
-}
-body {
-  top: 0px !important;
-}

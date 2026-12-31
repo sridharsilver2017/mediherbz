@@ -6,8 +6,10 @@ import { ProductCard } from '../components/product/ProductCard';
 import { Product, ProductCategory, BlogPost } from '../types';
 import { api } from '../api/client';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_BLOGS } from '../data/mockData';
+import { useTranslation } from '../store/languageStore';
 
 export const HomePage: React.FC = () => {
+  const { t } = useTranslation();
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>(() =>
     INITIAL_PRODUCTS.filter((p) => p.featured)
   );
@@ -53,9 +55,9 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 sm:mb-12">
           <div>
-            <span className="text-xs font-bold text-[#18833B] uppercase tracking-wider">Categorized Wellness</span>
+            <span className="text-xs font-bold text-[#18833B] uppercase tracking-wider">{t('home.categorizedWellness')}</span>
             <h2 className="text-2xl sm:text-3xl font-black text-[#26352A] font-serif mt-1">
-              Shop by Botanical Category
+              {t('home.shopByCategory')}
             </h2>
           </div>
           <Link to="/shop" className="text-sm font-bold text-[#18833B] hover:text-[#12632F] flex items-center gap-1 mt-3 md:mt-0">
