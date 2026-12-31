@@ -5,6 +5,7 @@ import { Product } from '../../types';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useTranslation } from '../../store/languageStore';
+import { useTranslatedProduct } from '../../i18n/dynamicTranslate';
 
 interface ProductCardProps {
   product: Product;
@@ -12,6 +13,7 @@ interface ProductCardProps {
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { t } = useTranslation();
+  const displayProduct = useTranslatedProduct(product) || product;
   const [addedAnimation, setAddedAnimation] = useState(false);
   const addItem = useCartStore((state) => state.addItem);
   const { toggleWishlist, isInWishlist } = useWishlistStore();
@@ -119,7 +121,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {/* Category & Star Rating Row */}
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-[#18833B]">
-              {product.categories[0]?.name || 'Ayurvedic Care'}
+              {displayProduct.categories[0]?.name || 'Ayurvedic Care'}
             </span>
 
             {/* Rating Pill */}
@@ -133,7 +135,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {/* Product Title */}
           <Link to={`/product/${product.slug}`} className="block group/title">
             <h3 className="font-serif font-bold text-sm sm:text-base text-stone-900 group-hover/title:text-[#18833B] transition-colors leading-snug line-clamp-2">
-              {product.name}
+              {displayProduct.name}
             </h3>
           </Link>
 

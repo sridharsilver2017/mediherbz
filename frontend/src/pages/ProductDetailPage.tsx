@@ -27,6 +27,8 @@ import { INITIAL_PRODUCTS } from '../data/mockData';
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
 import { ProductCard } from '../components/product/ProductCard';
+import { useTranslatedText, useTranslatedProduct } from '../i18n/dynamicTranslate';
+import { useTranslation } from '../store/languageStore';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -41,6 +43,11 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
     : null;
 
   const [product, setProduct] = useState<Product | null>(initialMatch || null);
+  const { t } = useTranslation();
+  const displayProduct = useTranslatedProduct(product);
+  const translatedDescription = useTranslatedText(
+    product?.description ? product.description.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : ''
+  );
   const [selectedVariation, setSelectedVariation] = useState<ProductVariation | undefined>(undefined);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -439,7 +446,7 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
             </div>
 
             <h1 className="text-xl sm:text-3xl font-black text-[#26352A] font-serif leading-tight sm:leading-snug">
-              {product.name}
+              {displayProduct?.name || product.name}
             </h1>
 
             {product.herbal_fields.botanical_name && (
@@ -490,7 +497,7 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
 
           {/* Short description */}
           <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            {product.short_description}
+            {displayProduct?.short_description || product.short_description}
           </p>
 
           {/* Dynamic Variation Selector (if variable product) */}
@@ -566,7 +573,7 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
                   </>
                 ) : (
                   <>
-                    <ShoppingBag className="w-4 h-4" /> Add to Cart • ₹{currentPrice * quantity}
+                    <ShoppingBag className="w-4 h-4" /> {t('product.addToCart')} • ₹{currentPrice * quantity}
                   </>
                 )}
               </button>
@@ -670,7 +677,7 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
                 activeTab === 'details' ? 'border-[#18833B] text-[#18833B]' : 'border-transparent text-stone-500 hover:text-stone-800'
               }`}
             >
-              Product Overview
+              {t('product.overview')}
             </button>
             <button
               onClick={() => setActiveTab('ingredients')}
@@ -694,7 +701,7 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
                 activeTab === 'reviews' ? 'border-[#18833B] text-[#18833B]' : 'border-transparent text-stone-500 hover:text-stone-800'
               }`}
             >
-              <span>Customer Reviews</span>
+              <span>{t('product.reviews')}</span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-bold">
                 {reviews.length}
               </span>
@@ -708,7 +715,7 @@ const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
               <div
                 className="prose prose-stone max-w-none text-xs sm:text-sm leading-relaxed"
                 dangerouslySetInnerHTML={{
-                  __html: product.description || `<p>${product.short_description}</p>`,
+                  __html: translatedDescription || product.description || `<p>${displayProduct?.short_description || product.short_description}</p>`,
                 }}
               />
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 pt-4">

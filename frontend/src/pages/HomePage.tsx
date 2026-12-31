@@ -7,6 +7,7 @@ import { Product, ProductCategory, BlogPost } from '../types';
 import { api } from '../api/client';
 import { INITIAL_PRODUCTS, INITIAL_CATEGORIES, INITIAL_BLOGS } from '../data/mockData';
 import { useTranslation } from '../store/languageStore';
+import { TranslatedText } from '../i18n/dynamicTranslate';
 
 export const HomePage: React.FC = () => {
   const { t } = useTranslation();
@@ -93,7 +94,7 @@ export const HomePage: React.FC = () => {
                 )}
               </div>
               <h3 className="font-bold text-xs sm:text-sm text-[#26352A] group-hover:text-[#18833B] transition-colors line-clamp-1">
-                {cat.name}
+                <TranslatedText text={cat.name} />
               </h3>
               <span className="text-[11px] text-stone-400 mt-1">
                 {cat.count} items

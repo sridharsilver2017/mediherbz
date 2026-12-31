@@ -6,6 +6,7 @@ import { Product, ProductCategory } from '../types';
 import { api, getCachedProducts, getCachedCategories } from '../api/client';
 import { INITIAL_CATEGORIES } from '../data/mockData';
 import { useTranslation } from '../store/languageStore';
+import { TranslatedText } from '../i18n/dynamicTranslate';
 
 export const ShopPage: React.FC = () => {
   const { t } = useTranslation();
@@ -138,7 +139,7 @@ export const ShopPage: React.FC = () => {
                         : 'text-stone-600 hover:bg-[#FAF9F2] hover:text-[#18833B]'
                     }`}
                   >
-                    <span>{cat.name}</span>
+                    <span><TranslatedText text={cat.name} /></span>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${
                       selectedCategory === cat.slug ? 'bg-white/20 text-white' : 'bg-stone-100 text-stone-400'
                     }`}>

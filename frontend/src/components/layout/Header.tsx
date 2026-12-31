@@ -20,6 +20,7 @@ import {
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
 import { useTranslation } from '../../store/languageStore';
+import { TranslatedText } from '../../i18n/dynamicTranslate';
 import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { INITIAL_CATEGORIES, INITIAL_BRAND_SETTINGS } from '../../data/mockData';
 import { ProductCategory } from '../../types';
@@ -284,7 +285,7 @@ export const Header: React.FC = () => {
                             className="flex items-center justify-between px-4 py-2.5 text-sm text-stone-700 hover:bg-[#FAF9F2] hover:text-[#18833B] transition-colors group"
                             onClick={() => setCategoryDropdown(false)}
                           >
-                            <span className="group-hover:font-medium">{cat.name}</span>
+                            <span className="group-hover:font-medium"><TranslatedText text={cat.name} /></span>
                             <span className="text-xs text-stone-400 bg-stone-100 px-2 py-0.5 rounded-full group-hover:bg-emerald-100 group-hover:text-[#18833B] transition-colors">
                               {cat.count}
                             </span>
