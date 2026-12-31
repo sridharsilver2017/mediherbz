@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
 import { useWishlistStore } from '../../store/wishlistStore';
+import { LanguageSwitcher } from '../common/LanguageSwitcher';
 import { INITIAL_CATEGORIES, INITIAL_BRAND_SETTINGS } from '../../data/mockData';
 import { ProductCategory } from '../../types';
 import { api } from '../../api/client';
@@ -202,6 +203,8 @@ export const Header: React.FC = () => {
               <Link to="/account" className="hover:text-[#A6C928] transition-colors">My Account</Link>
               <span>|</span>
               <Link to="/about" className="hover:text-[#A6C928] transition-colors">Why Mediherbz</Link>
+              <span>|</span>
+              <LanguageSwitcher variant="topbar" />
             </div>
           </div>
         )}
@@ -513,6 +516,9 @@ export const Header: React.FC = () => {
                   <span>My Account &amp; Past Orders</span>
                 </Link>
               </div>
+
+              {/* Mobile Language Selector (7 Indian Languages + English) */}
+              <LanguageSwitcher variant="mobile" />
 
               {/* Customer Care Hotline */}
               <div className="pt-4 pb-2 px-3 text-xs text-stone-500 space-y-2">
