@@ -59,7 +59,7 @@ function setGoogTransCookie(lang: string) {
 let scriptInjected = false;
 
 interface LanguageSwitcherProps {
-  variant?: 'topbar' | 'mobile';
+  variant?: 'topbar' | 'header' | 'mobile';
 }
 
 export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = 'topbar' }) => {
@@ -110,6 +110,26 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ variant = 't
       window.location.reload();
     }
   };
+
+  if (variant === 'header') {
+    return (
+      <div className="inline-flex items-center gap-1 bg-[#FAF9F2] hover:bg-emerald-50 border border-stone-200 rounded-xl px-2.5 h-10 transition-colors shrink-0">
+        <Globe className="w-3.5 h-3.5 text-[#18833B] shrink-0" />
+        <select
+          aria-label="Select website language"
+          value={selectedLang}
+          onChange={(e) => handleLanguageChange(e.target.value)}
+          className="notranslate bg-transparent text-[#26352A] text-xs font-semibold focus:outline-hidden cursor-pointer pr-0.5"
+        >
+          {INDIAN_LANGUAGES.map((lang) => (
+            <option key={lang.code} value={lang.code} className="text-stone-900 bg-white">
+              {lang.native}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
 
   if (variant === 'mobile') {
     return (

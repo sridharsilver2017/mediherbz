@@ -203,8 +203,6 @@ export const Header: React.FC = () => {
               <Link to="/account" className="hover:text-[#A6C928] transition-colors">My Account</Link>
               <span>|</span>
               <Link to="/about" className="hover:text-[#A6C928] transition-colors">Why Mediherbz</Link>
-              <span>|</span>
-              <LanguageSwitcher variant="topbar" />
             </div>
           </div>
         )}
@@ -312,7 +310,12 @@ export const Header: React.FC = () => {
             </nav>
 
             {/* Action Icons */}
-            <div className="flex items-center gap-1 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-2.5">
+              {/* Desktop Language Selector (always visible even if announcement bar is hidden) */}
+              <div className="hidden lg:flex items-center">
+                <LanguageSwitcher variant="header" />
+              </div>
+
               {/* Search Trigger */}
               <button
                 onClick={() => {
