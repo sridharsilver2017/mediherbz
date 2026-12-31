@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { ShieldCheck, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Copy, Check, MapPin, Sparkles, Truck, User, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Copy, Check, Upload, MapPin, Sparkles, Truck, User, AlertCircle } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 import { useUserStore } from '../store/userStore';
 import { api } from '../api/client';
@@ -55,6 +55,9 @@ export const CheckoutPage: React.FC = () => {
   const [upiId, setUpiId] = useState<string>('9848125423@ybl');
   const [upiName, setUpiName] = useState<string>('Mediherbz Herbal');
   const [utrNumber, setUtrNumber] = useState<string>('');
+  const [proofName, setProofName] = useState<string>('');
+  const [proofPreview, setProofPreview] = useState<string>('');
+  const [whatsappLink, setWhatsappLink] = useState<string>('https://wa.me/919848125423');
   const [copiedUpi, setCopiedUpi] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
@@ -64,6 +67,7 @@ export const CheckoutPage: React.FC = () => {
     api.getBrandSettings().then((s) => {
       if (s?.upi_id) setUpiId(s.upi_id.trim());
       if (s?.upi_name) setUpiName(s.upi_name.trim());
+      if (s?.social_links?.whatsapp) setWhatsappLink(s.social_links.whatsapp);
     }).catch(() => {});
   }, []);
 
@@ -120,11 +124,32 @@ export const CheckoutPage: React.FC = () => {
     setTimeout(() => setCopiedUpi(false), 2000);
   };
 
+  const handleProofUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setOrderError('Payment proof image must be under 5 MB.');
+      return;
+    }
+    setProofName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setProofPreview(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const onSubmit = async (data: CheckoutFormValues) => {
     if (items.length === 0) return;
     const cleanUtr = utrNumber.trim();
     if (cleanUtr.length < 6) {
-      setOrderError('Please enter your UPI Transaction ID / UTR number after completing payment.');
+      setOrderError('Please enter your 12-digit UPI Transaction ID / UTR number after completing payment.');
+      return;
+    }
+    if (!proofPreview) {
+      setOrderError('Please upload your UPI payment screenshot / proof.');
       return;
     }
 
@@ -133,10 +158,14 @@ export const CheckoutPage: React.FC = () => {
 
     try {
       const paymentId = `upi_${cleanUtr}`;
+      const customerWithProof = {
+        ...data,
+        notes: [data.notes, `UPI UTR: ${cleanUtr}`, `Payment Proof: ${proofName}`].filter(Boolean).join(' | '),
+      };
 
       // Submit order to live WooCommerce API
       const orderPayload = {
-        customer: data,
+        customer: customerWithProof,
         items: items.map((it) => ({
           product: { id: it.product.id, name: it.product.name, price: it.variation?.price ?? it.product.price },
           quantity: it.quantity,
@@ -242,6 +271,18 @@ export const CheckoutPage: React.FC = () => {
           <p className="text-sm text-stone-600">
             Thank you for choosing Mediherbz. Your Ayurvedic formulations are being prepared.
           </p>
+          <div className="pt-2">
+            <a
+              href={`${whatsappLink}?text=${encodeURIComponent(
+                `Hi Mediherbz, I have placed Order ${confirmedOrder.order_number} for ₹${confirmedOrder.total}. ${confirmedOrder.payment_method_title}. Sending payment screenshot.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#18833B] hover:bg-[#12632F] text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+            >
+              <Smartphone className="w-4 h-4" /> Send Payment Screenshot on WhatsApp
+            </a>
+          </div>
         </div>
 
         {/* Order Details Card */}
@@ -549,6 +590,38 @@ export const CheckoutPage: React.FC = () => {
                       required
                       className="w-full px-3.5 py-2.5 border border-stone-200 rounded-xl text-xs font-mono focus:outline-hidden focus:border-[#18833B]"
                     />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                      Upload Payment Proof (Screenshot) *
+                    </label>
+                    <label className="flex items-center justify-between gap-2 px-3.5 py-2.5 border border-dashed border-[#18833B]/60 bg-emerald-50/30 hover:bg-emerald-50/60 rounded-xl text-xs cursor-pointer transition-colors">
+                      <span className="flex items-center gap-2 text-stone-700 truncate">
+                        <Upload className="w-4 h-4 text-[#18833B] shrink-0" />
+                        <span className="truncate">{proofName || 'Choose payment screenshot (JPG/PNG)'}</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-[#18833B] shrink-0">Browse</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProofUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {proofPreview && (
+                      <div className="mt-2 flex items-center gap-2.5 p-2 bg-stone-50 rounded-xl border border-stone-200">
+                        <img
+                          src={proofPreview}
+                          alt="Payment Proof Preview"
+                          className="w-12 h-12 rounded-lg object-cover border border-stone-200"
+                        />
+                        <div className="text-[11px] text-stone-600 truncate flex-1">
+                          <p className="font-bold text-stone-800 truncate">{proofName}</p>
+                          <p className="text-emerald-700 font-medium">Screenshot attached</p>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
