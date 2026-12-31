@@ -22,7 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Product, ProductVariation, ProductReview } from '../types';
-import { api, getCachedProductBySlug } from '../api/client';
+import { api, getCachedProductBySlug, getCachedProducts } from '../api/client';
 import { INITIAL_PRODUCTS } from '../data/mockData';
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
@@ -30,6 +30,10 @@ import { ProductCard } from '../components/product/ProductCard';
 
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
+  return <ProductDetailContent key={slug || 'product'} slug={slug} />;
+};
+
+const ProductDetailContent: React.FC<{ slug?: string }> = ({ slug }) => {
 
   // Quick cached or seed match for instant zero-flash initial render
   const initialMatch = slug
@@ -45,8 +49,25 @@ export const ProductDetailPage: React.FC = () => {
   const [addedAnimation, setAddedAnimation] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const pickRelated = (all: Product[], currentId: number, categorySlug?: string, limit = 4): Product[] => {
+    const filtered = all.filter((p) => p.id !== currentId);
+    if (categorySlug) {
+      const sameCat = filtered.filter((p) => p.categories?.some((c) => c.slug === categorySlug));
+      if (sameCat.length >= limit) return sameCat.slice(0, limit);
+      const others = filtered.filter((p) => !sameCat.some((sc) => sc.id === p.id));
+      return [...sameCat, ...others].slice(0, limit);
+    }
+    return filtered.slice(0, limit);
+  };
+
   // Dynamic live integrations: Related products, reviews & pincode
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>(() => {
+    const cachedAll = getCachedProducts();
+    if (initialMatch && cachedAll) {
+      return pickRelated(cachedAll, initialMatch.id, initialMatch.categories?.[0]?.slug, 4);
+    }
+    return [];
+  });
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -92,10 +113,10 @@ export const ProductDetailPage: React.FC = () => {
   const addItem = useCartStore((state) => state.addItem);
   const { toggleWishlist, isInWishlist } = useWishlistStore();
 
-  // Reset state and fetch live product data whenever slug changes
+  // Reset scroll and fetch live product data whenever slug changes
   useEffect(() => {
     let isMounted = true;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
 
     setSelectedImage(0);
     setQuantity(1);
@@ -106,13 +127,26 @@ export const ProductDetailPage: React.FC = () => {
     async function loadData() {
       if (!slug) return;
       const instant = getCachedProductBySlug(slug);
+      const cachedAll = getCachedProducts();
       if (instant) {
         setProduct(instant);
         setLoading(false);
+        if (cachedAll) {
+          setRelatedProducts(pickRelated(cachedAll, instant.id, instant.categories?.[0]?.slug, 4));
+        }
       } else if (!product || product.slug !== slug) {
         setProduct(null);
+        setRelatedProducts([]);
         setLoading(true);
       }
+
+      // Start fetching related products immediately if we already know the cached product ID/category
+      const earlyRelatedPromise = instant
+        ? api.getRelatedProducts(instant.id, instant.categories?.[0]?.slug, 4).then((related) => {
+            if (isMounted && related.length > 0) setRelatedProducts(related);
+            return related;
+          })
+        : null;
 
       try {
         const item = await api.getProductBySlug(slug);
@@ -122,18 +156,22 @@ export const ProductDetailPage: React.FC = () => {
             setSelectedVariation(item.variations[0]);
           }
 
-          // Fetch related products and reviews in parallel
-          setReviewsLoading(true);
-          const [related, revs] = await Promise.all([
-            api.getRelatedProducts(item.id, item.categories[0]?.slug, 4),
-            api.getProductReviews(item.id),
-          ]);
-
-          if (isMounted) {
-            setRelatedProducts(related);
-            setReviews(revs);
-            setReviewsLoading(false);
+          // Fetch related products (if not already started) and reviews independently so neither blocks the other
+          if (!earlyRelatedPromise) {
+            api.getRelatedProducts(item.id, item.categories?.[0]?.slug, 4).then((related) => {
+              if (isMounted) setRelatedProducts(related);
+            });
           }
+
+          setReviewsLoading(true);
+          api.getProductReviews(item.id).then((revs) => {
+            if (isMounted) {
+              setReviews(revs);
+              setReviewsLoading(false);
+            }
+          }).catch(() => {
+            if (isMounted) setReviewsLoading(false);
+          });
         }
       } catch (err) {
         console.error('[Product Detail] Failed to load product', err);
