@@ -27,8 +27,8 @@ export const ContactPage: React.FC = () => {
               <div className="flex items-start gap-3">
                 <MapPin className="w-5 h-5 text-[#18833B] shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold">Mediherbz Herbal Wellness Laboratories</p>
-                  <p className="text-stone-500 text-xs">Herbal Technology Park, Kerala 682001, India</p>
+                  <p className="font-bold">Mediherbz Herbal</p>
+                  <p className="text-stone-500 text-xs">Stall # 2 &amp; 3, Rural Technology Park, NIRD, Rajendra Nagar, Ranga Reddy Dist-500 030</p>
                 </div>
               </div>
 
@@ -36,7 +36,7 @@ export const ContactPage: React.FC = () => {
                 <Phone className="w-5 h-5 text-[#18833B] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold">Customer Care &amp; WhatsApp</p>
-                  <p className="text-stone-500 text-xs">+91 98765 43210 (Mon-Sat, 9AM - 7PM IST)</p>
+                  <p className="text-stone-500 text-xs">+91 984 8125 423 (Mon - Sat, 9:00 AM - 6:00 PM)</p>
                 </div>
               </div>
 
@@ -44,10 +44,19 @@ export const ContactPage: React.FC = () => {
                 <Mail className="w-5 h-5 text-[#18833B] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-bold">Official Inquiries</p>
-                  <p className="text-stone-500 text-xs">care@mediherbz.com</p>
+                  <p className="text-stone-500 text-xs">mediherbz@gmail.com</p>
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="bg-white p-3 rounded-3xl border border-stone-200/80 shadow-xs overflow-hidden">
+            <iframe
+              title="Rural Technology Park, Rajendra Nagar, Ranga Reddy Dist-500 030"
+              src="https://maps.google.com/maps?q=Rural%20Technology%20Park%2C%20Rajendra%20Nagar%2C%20Ranga%20Reddy%20Dist-500%20030&t=m&z=14&output=embed&iwloc=near"
+              className="w-full h-56 rounded-2xl border-0"
+              loading="lazy"
+            />
           </div>
         </div>
 

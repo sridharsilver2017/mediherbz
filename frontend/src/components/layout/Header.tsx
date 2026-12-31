@@ -190,8 +190,8 @@ export const Header: React.FC = () => {
         {announcement.enabled && (
           <div className="bg-[#12632F] text-white text-[10px] sm:text-xs py-1.5 sm:py-2 px-2.5 sm:px-4 text-center font-medium tracking-wide flex items-center justify-between w-full max-w-full overflow-hidden">
             <div className="hidden md:flex items-center gap-4 text-xs opacity-90 shrink-0">
-              <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-[#A6C928]" /> +91 98765 43210</span>
-              <span className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-[#A6C928]" /> care@mediherbz.com</span>
+              <span className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-[#A6C928]" /> +91 984 8125 423</span>
+              <span className="flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-[#A6C928]" /> mediherbz@gmail.com</span>
             </div>
             <div className="mx-auto flex items-center justify-center gap-2 min-w-0 px-1">
               <span className="truncate sm:whitespace-normal">{announcement.text}</span>
@@ -519,18 +519,18 @@ export const Header: React.FC = () => {
                 <p className="font-bold uppercase tracking-wider text-[10px] text-stone-400">Need Guidance?</p>
                 <div className="flex flex-col gap-1.5">
                   <a
-                    href="tel:+919876543210"
+                    href="tel:+919848125423"
                     className="flex items-center gap-2 text-[#18833B] font-semibold hover:underline"
                   >
                     <Phone className="w-3.5 h-3.5" />
-                    <span>+91 98765 43210</span>
+                    <span>+91 984 8125 423</span>
                   </a>
                   <a
-                    href="mailto:care@mediherbz.com"
+                    href="mailto:mediherbz@gmail.com"
                     className="flex items-center gap-2 text-stone-600 hover:text-[#18833B]"
                   >
                     <Mail className="w-3.5 h-3.5" />
-                    <span>care@mediherbz.com</span>
+                    <span>mediherbz@gmail.com</span>
                   </a>
                 </div>
               </div>

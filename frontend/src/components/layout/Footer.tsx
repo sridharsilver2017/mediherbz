@@ -92,15 +92,15 @@ export const Footer: React.FC = () => {
             <ul className="space-y-3 text-sm text-white/80">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#A6C928] shrink-0 mt-0.5" />
-                <span>Mediherbz Herbal Laboratories, Botanical Park, Kerala, India</span>
+                <span>Stall # 2 &amp; 3, Rural Technology Park, NIRD, Rajendra Nagar, Ranga Reddy Dist-500 030</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#A6C928] shrink-0" />
-                <span>+91 98765 43210</span>
+                <span>+91 984 8125 423</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-[#A6C928] shrink-0" />
-                <span>care@mediherbz.com</span>
+                <span>mediherbz@gmail.com</span>
               </li>
             </ul>
           </div>
