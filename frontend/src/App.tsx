@@ -5,6 +5,7 @@ import { Footer } from './components/layout/Footer';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { BackToTopButton } from './components/common/BackToTopButton';
+import { FloatingSupportWidget } from './components/common/FloatingSupportWidget';
 import { MaintenanceScreen } from './components/common/MaintenanceScreen';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
@@ -189,6 +190,7 @@ const AppContent: React.FC = () => {
           <Footer />
           <CartDrawer />
           <BackToTopButton />
+          <FloatingSupportWidget settings={settings} />
         </>
       )}
     </div>
