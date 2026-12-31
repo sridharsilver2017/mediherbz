@@ -184,9 +184,14 @@ export const HomePage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {bestsellers.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+          {(() => {
+            const featuredIds = new Set(featuredProducts.slice(0, 4).map((p) => p.id));
+            const distinctBestsellers = bestsellers.filter((p) => !featuredIds.has(p.id));
+            const displayBestsellers = distinctBestsellers.length >= 4 ? distinctBestsellers : bestsellers;
+            return displayBestsellers.slice(0, 4).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ));
+          })()}
         </div>
       </section>
 

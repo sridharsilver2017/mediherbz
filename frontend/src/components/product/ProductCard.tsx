@@ -79,7 +79,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
         {/* Floating Badges (Top Left) */}
         <div className="absolute top-4.5 left-4.5 z-10 flex flex-col items-start gap-1.5 pointer-events-none">
-          {product.discount_percentage && product.discount_percentage > 0 && (
+          {(product.discount_percentage ?? 0) > 0 && (
             <span className="bg-[#F28A13] text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs tracking-wider">
               {product.discount_percentage}% OFF
             </span>
