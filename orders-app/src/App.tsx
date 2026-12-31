@@ -273,45 +273,87 @@ export const App: React.FC = () => {
         onTestChime={handleTestChime}
       />
 
-      {/* Floating Incoming Order Notification Toast */}
+      {/* Center Overlay Popup for Incoming New Order */}
       {newOrderToast && (
-        <div className="fixed top-20 right-4 sm:right-8 z-50 max-w-sm w-full bg-[#12632F] text-white p-4 rounded-xl shadow-2xl border border-[#A6C928]/40 animate-slideDown flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#18833B] text-white flex items-center justify-center shrink-0">
-              <BellRing className="w-5 h-5 animate-bounce" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-black text-sm">{newOrderToast.order_number}</span>
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#A6C928] text-emerald-950">
-                  New Order
-                </span>
+        <div
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+          role="dialog"
+          aria-modal="true"
+          aria-label="New Order Received"
+        >
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border-2 border-[#18833B] overflow-hidden animate-slideDown">
+            <div className="bg-[#12632F] text-white px-5 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#A6C928] text-emerald-950 flex items-center justify-center shrink-0">
+                  <BellRing className="w-5 h-5 animate-bounce" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A6C928] block">
+                    Incoming Booking
+                  </span>
+                  <h3 className="text-base font-black tracking-tight">
+                    New Order #{newOrderToast.order_number || newOrderToast.id}
+                  </h3>
+                </div>
               </div>
-              <p className="text-xs text-emerald-100 mt-0.5">
-                {newOrderToast.customer.name} &bull; ₹{newOrderToast.total.toLocaleString('en-IN')}
-              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedOrder(newOrderToast);
-                  setNewOrderToast(null);
-                }}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-black text-white underline hover:text-[#A6C928] cursor-pointer"
+                onClick={() => setNewOrderToast(null)}
+                className="text-white/80 hover:text-white hover:bg-white/10 w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer transition-all active:scale-95"
+                aria-label="Close new order popup"
               >
-                <span>View &amp; Dispatch Order</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <X className="w-5 h-5" />
               </button>
             </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setNewOrderToast(null)}
-            className="text-white/70 hover:text-white hover:bg-white/10 w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl cursor-pointer transition-all active:scale-95"
-            aria-label="Dismiss new order notification"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            <div className="p-5 space-y-4">
+              <div className="flex items-center justify-between bg-[#F7F6EE] p-3.5 rounded-xl border border-stone-200/80">
+                <div>
+                  <p className="text-xs text-stone-500 font-semibold">Customer</p>
+                  <p className="text-sm font-black text-stone-900">{newOrderToast.customer.name}</p>
+                  <p className="text-xs text-stone-600 mt-0.5">
+                    {newOrderToast.customer.city ? `${newOrderToast.customer.city} • ` : ''}
+                    {newOrderToast.customer.phone}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <span
+                    className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                      newOrderToast.payment_method === 'cod'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-emerald-100 text-emerald-800'
+                    }`}
+                  >
+                    {newOrderToast.payment_method === 'cod' ? 'COD' : 'Prepaid'}
+                  </span>
+                  <p className="text-xl font-black text-[#18833B] mt-1">
+                    ₹{newOrderToast.total.toLocaleString('en-IN')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedOrder(newOrderToast);
+                    setNewOrderToast(null);
+                  }}
+                  className="flex-1 min-h-[46px] bg-[#18833B] hover:bg-[#12632F] text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
+                >
+                  <span>View &amp; Dispatch Order</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewOrderToast(null)}
+                  className="min-h-[46px] px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-xl cursor-pointer transition-all active:scale-95"
+                >
+                  Later
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
