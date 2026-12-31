@@ -185,6 +185,25 @@ class Mediherbz_REST_API {
             'callback'            => array($this, 'link_images_to_products'),
             'permission_callback' => array($this, 'check_admin_permission'),
         ));
+
+        // Web Push (VAPID) public key & admin subscription endpoints
+        register_rest_route($this->namespace, '/push/vapid-public-key', array(
+            'methods'             => 'GET',
+            'callback'            => array($this, 'get_vapid_public_key'),
+            'permission_callback' => '__return_true',
+        ));
+
+        register_rest_route($this->namespace, '/push/subscribe', array(
+            'methods'             => 'POST',
+            'callback'            => array($this, 'subscribe_admin_push'),
+            'permission_callback' => array($this, 'check_admin_permission'),
+        ));
+
+        register_rest_route($this->namespace, '/push/test', array(
+            'methods'             => 'POST',
+            'callback'            => array($this, 'test_admin_push'),
+            'permission_callback' => array($this, 'check_admin_permission'),
+        ));
     }
 
     public function get_health() {
@@ -1717,6 +1736,33 @@ class Mediherbz_REST_API {
             'success' => true,
             'message' => 'All product and blog featured images linked successfully!',
             'details' => $results,
+        ));
+    }
+
+    public function get_vapid_public_key() {
+        $keys = Mediherbz_Web_Push::get_vapid_keys();
+        if (empty($keys['public_key'])) {
+            return new WP_Error('vapid_unavailable', 'OpenSSL EC key generation is not available on this server.', array('status' => 500));
+        }
+        return rest_ensure_response(array(
+            'public_key' => $keys['public_key'],
+        ));
+    }
+
+    public function subscribe_admin_push(WP_REST_Request $request) {
+        $params = $request->get_json_params();
+        $saved = Mediherbz_Web_Push::save_subscription($params);
+        if (!$saved) {
+            return new WP_Error('invalid_subscription', 'Invalid push subscription payload.', array('status' => 400));
+        }
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function test_admin_push() {
+        $sent = Mediherbz_Web_Push::broadcast_new_order_push();
+        return rest_ensure_response(array(
+            'success' => true,
+            'sent'    => $sent,
         ));
     }
 }

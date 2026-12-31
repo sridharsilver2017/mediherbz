@@ -23,6 +23,7 @@ define('MEDIHERBZ_CORE_URL', plugin_dir_url(__FILE__));
 
 // Require Core Files
 require_once MEDIHERBZ_CORE_PATH . 'includes/class-mediherbz-activator.php';
+require_once MEDIHERBZ_CORE_PATH . 'includes/class-mediherbz-web-push.php';
 require_once MEDIHERBZ_CORE_PATH . 'admin/class-mediherbz-admin-settings.php';
 require_once MEDIHERBZ_CORE_PATH . 'admin/class-mediherbz-order-tracking.php';
 require_once MEDIHERBZ_CORE_PATH . 'product-fields/class-mediherbz-product-fields.php';
@@ -47,6 +48,7 @@ function run_mediherbz_core() {
     new Mediherbz_REST_API();
     new Mediherbz_Razorpay();
     new Mediherbz_Security();
+    new Mediherbz_Web_Push();
 }
 add_action('plugins_loaded', 'run_mediherbz_core');
 

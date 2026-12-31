@@ -57,17 +57,117 @@ export const playOrderChime = () => {
   }
 };
 
+const WP_API_URL = 'https://dev-medinerbz.pantheonsite.io/wp-json/mediherbz/v1';
+
+const urlBase64ToUint8Array = (base64String: string): Uint8Array => {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+};
+
+export const registerNotificationWorker = async () => {
+  if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return;
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('./sw.js');
+  } catch (err) {
+    console.warn('Service worker registration failed:', err);
+  }
+};
+
+/**
+ * Subscribe this browser/PWA to background VAPID Web Push notifications
+ * so alerts arrive even when the app/browser is completely closed.
+ */
+export const subscribeToWebPush = async (adminToken?: string): Promise<boolean> => {
+  if (typeof window === 'undefined' || Capacitor.isNativePlatform()) return false;
+  if (!adminToken) return false;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+  if (Notification.permission !== 'granted') return false;
+
+  try {
+    await registerNotificationWorker();
+    const reg = await navigator.serviceWorker.ready;
+
+    const keyRes = await fetch(`${WP_API_URL}/push/vapid-public-key`);
+    if (!keyRes.ok) return false;
+    const keyData = await keyRes.json();
+    if (!keyData?.public_key) return false;
+
+    const applicationServerKey = urlBase64ToUint8Array(keyData.public_key);
+    let subscription = await reg.pushManager.getSubscription();
+    if (!subscription) {
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: applicationServerKey.buffer as ArrayBuffer,
+      });
+    }
+
+    const subRes = await fetch(`${WP_API_URL}/push/subscribe`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify(subscription.toJSON()),
+    });
+
+    return subRes.ok;
+  } catch (err) {
+    console.warn('Web Push subscription error:', err);
+    return false;
+  }
+};
+
+const showWebNotification = async (
+  title: string,
+  options: NotificationOptions,
+  onClick?: () => void
+) => {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  // Prefer Service Worker showNotification (works on Android Chrome & PWA too)
+  if ('serviceWorker' in navigator) {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, options);
+        return;
+      }
+    } catch {
+      // Fall through to standard Notification constructor
+    }
+  }
+
+  try {
+    const notification = new Notification(title, options);
+    notification.onclick = () => {
+      window.focus();
+      if (onClick) onClick();
+      notification.close();
+    };
+  } catch (err) {
+    console.warn('Could not trigger Notification API:', err);
+  }
+};
+
 /**
  * Check if the browser or native app supports notifications and what current status is.
  */
 export const getNotificationPermission = (): boolean => {
   if (typeof window === 'undefined') return false;
 
-  if (localStorage.getItem('mediherbz_notifications_enabled') === 'true') {
-    return true;
+  if (Capacitor.isNativePlatform()) {
+    return localStorage.getItem('mediherbz_notifications_enabled') === 'true';
   }
 
-  if (!Capacitor.isNativePlatform() && 'Notification' in window) {
+  if ('Notification' in window) {
     return Notification.permission === 'granted';
   }
 
@@ -118,7 +218,7 @@ export const requestNotificationPermission = async (): Promise<boolean> => {
     if (permission === 'granted') {
       localStorage.setItem('mediherbz_notifications_enabled', 'true');
       playOrderChime();
-      new Notification('🌿 Mediherbz Order Alerts Enabled', {
+      await showWebNotification('🌿 Mediherbz Order Alerts Enabled', {
         body: 'You will receive instant chimes and push alerts for new customer bookings.',
         icon: 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/11/cropped-favicon-32x32.png',
       });
@@ -162,23 +262,19 @@ export const showOrderPushNotification = async (order: Order, onClick?: (order: 
     return;
   }
 
-  // 2. Web Browser Fallback
+  // 2. Web Browser & PWA Fallback
   if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
-    try {
-      const paymentTag = order.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid Online';
-      const notification = new Notification(`🔔 New Order Received: ${order.order_number}`, {
-        body: `${order.customer.name} placed an order for ₹${order.total.toLocaleString('en-IN')} (${paymentTag}). Tap to dispatch!`,
+    const paymentTag = order.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid Online';
+    await showWebNotification(
+      `🔔 New Order: #${order.order_number || order.id}`,
+      {
+        body: `${order.customer.name} ordered for ₹${order.total.toLocaleString('en-IN')} (${paymentTag}). Tap to dispatch!`,
         icon: 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/11/cropped-favicon-32x32.png',
         tag: `order-${order.id}`,
-      });
-
-      notification.onclick = () => {
-        window.focus();
+      },
+      () => {
         if (onClick) onClick(order);
-        notification.close();
-      };
-    } catch (err) {
-      console.warn('Could not trigger Notification API:', err);
-    }
+      }
+    );
   }
 };

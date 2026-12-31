@@ -28,6 +28,8 @@ import { LoginScreen } from './components/LoginScreen';
 import {
   getNotificationPermission,
   requestNotificationPermission,
+  registerNotificationWorker,
+  subscribeToWebPush,
   showOrderPushNotification,
   playOrderChime,
 } from './utils/notifications';
@@ -145,14 +147,34 @@ export const App: React.FC = () => {
     }
   }, [auth, statusFilter, fetchOrders]);
 
-  // Background Auto-polling for new bookings (runs every 15 seconds)
+  // Register service worker, sync notification permission, and subscribe to background Web Push
+  useEffect(() => {
+    registerNotificationWorker();
+    const granted = getNotificationPermission();
+    setNotificationsEnabled(granted);
+    if (granted && auth?.token) {
+      subscribeToWebPush(auth.token);
+    }
+  }, [auth?.token]);
+
+  // Background Auto-polling for new bookings (runs every 15 seconds + on tab focus)
   useEffect(() => {
     if (!auth) return;
     const interval = setInterval(() => {
       fetchOrders(true);
     }, 15000);
 
-    return () => clearInterval(interval);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchOrders(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [auth, fetchOrders]);
 
   const handleTestChime = () => {
@@ -200,6 +222,9 @@ export const App: React.FC = () => {
     const granted = await requestNotificationPermission();
     setNotificationsEnabled(granted);
     if (granted) {
+      if (auth?.token) {
+        await subscribeToWebPush(auth.token);
+      }
       handleTestChime();
     }
   };
@@ -218,12 +243,18 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Filter orders by payment method client-side if needed
-  const filteredOrders = orders.filter((o) => {
-    if (paymentFilter === 'cod') return o.payment_method === 'cod';
-    if (paymentFilter === 'prepaid') return o.payment_method !== 'cod';
-    return true;
-  });
+  // Filter orders by payment method and sort newest orders strictly at the top
+  const filteredOrders = orders
+    .filter((o) => {
+      if (paymentFilter === 'cod') return o.payment_method === 'cod';
+      if (paymentFilter === 'prepaid') return o.payment_method !== 'cod';
+      return true;
+    })
+    .sort((a, b) => {
+      const timeDiff = new Date(b.date_created).getTime() - new Date(a.date_created).getTime();
+      if (timeDiff !== 0 && !Number.isNaN(timeDiff)) return timeDiff;
+      return b.id - a.id;
+    });
 
   if (!auth) {
     return <LoginScreen onSuccess={() => setAuth(api.getAdminAuth())} />;
@@ -284,7 +315,30 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      <main className="max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 flex-1">
+      <main className="max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5 flex-1">
+        {/* One-tap Push Notification Enable Banner */}
+        {!notificationsEnabled && (
+          <div className="bg-emerald-900 text-white px-4 py-3 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#18833B] flex items-center justify-center shrink-0">
+                <BellRing className="w-5 h-5 text-[#A6C928]" />
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm font-black">Get Instant Push Notifications for New Orders</p>
+                <p className="text-[11px] text-emerald-100/90">
+                  Turn on alerts so you hear a chime and get a popup the moment a customer places an order.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleToggleNotifications}
+              className="min-h-[42px] px-4 py-2 bg-[#A6C928] hover:bg-[#b5d63c] text-emerald-950 font-black text-xs rounded-lg transition-all cursor-pointer active:scale-95 shrink-0"
+            >
+              🔔 Enable Alerts
+            </button>
+          </div>
+        )}
         {/* KPI Metrics on Desktop & Tablet */}
         <div className="hidden sm:block">
           <StatsCards stats={stats} />
