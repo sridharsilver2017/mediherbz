@@ -66,6 +66,7 @@ export const App: React.FC = () => {
     () => getNotificationPermission()
   );
   const [newOrderToast, setNewOrderToast] = useState<Order | null>(null);
+  const [alertMuted, setAlertMuted] = useState(false);
 
   // References to track known orders to prevent false alarms on initial page load
   const knownOrderIds = useRef<Set<number>>(
@@ -179,7 +180,17 @@ export const App: React.FC = () => {
     };
   }, [auth, fetchOrders]);
 
+  // Repeat chime every 4 seconds while full-screen incoming order popup is open (unless muted)
+  useEffect(() => {
+    if (!newOrderToast || alertMuted) return;
+    const chimeInterval = setInterval(() => {
+      playOrderChime();
+    }, 4000);
+    return () => clearInterval(chimeInterval);
+  }, [newOrderToast, alertMuted]);
+
   const handleTestChime = () => {
+    setAlertMuted(false);
     playOrderChime();
     const sampleOrder: Order = orders[0] || ({
       id: 99999,
@@ -212,6 +223,7 @@ export const App: React.FC = () => {
       payment_method_title: 'Cash on Delivery',
       is_paid: false,
     } as Order);
+    setNewOrderToast(sampleOrder);
     showOrderPushNotification(sampleOrder, (ord) => setSelectedOrder(ord));
   };
 
@@ -276,86 +288,119 @@ export const App: React.FC = () => {
         onTestChime={handleTestChime}
       />
 
-      {/* Center Overlay Popup for Incoming New Order */}
+      {/* Full-Screen Persistent Incoming Order Popup (stays until closed or dispatched) */}
       {newOrderToast && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn"
+          className="fixed inset-0 z-50 bg-[#0D4A23] text-white flex flex-col justify-between p-5 sm:p-10 overflow-y-auto animate-fadeIn"
           role="dialog"
           aria-modal="true"
           aria-label="New Order Received"
         >
-          <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border-2 border-[#18833B] overflow-hidden animate-slideDown">
-            <div className="bg-[#12632F] text-white px-5 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#A6C928] text-emerald-950 flex items-center justify-center shrink-0">
-                  <BellRing className="w-5 h-5 animate-bounce" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#A6C928] block">
-                    Incoming Booking
-                  </span>
-                  <h3 className="text-base font-black tracking-tight">
-                    New Order #{newOrderToast.order_number || newOrderToast.id}
-                  </h3>
-                </div>
+          {/* Top Bar */}
+          <div className="max-w-xl w-full mx-auto flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#A6C928] text-emerald-950 flex items-center justify-center shadow-lg">
+                <BellRing className="w-7 h-7 animate-bounce" />
               </div>
-              <button
-                type="button"
-                onClick={() => setNewOrderToast(null)}
-                className="text-white/80 hover:text-white hover:bg-white/10 w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer transition-all active:scale-95"
-                aria-label="Close new order popup"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div className="flex items-center justify-between bg-[#F7F6EE] p-3.5 rounded-xl border border-stone-200/80">
-                <div>
-                  <p className="text-xs text-stone-500 font-semibold">Customer</p>
-                  <p className="text-sm font-black text-stone-900">{newOrderToast.customer.name}</p>
-                  <p className="text-xs text-stone-600 mt-0.5">
-                    {newOrderToast.customer.city ? `${newOrderToast.customer.city} • ` : ''}
-                    {newOrderToast.customer.phone}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span
-                    className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
-                      newOrderToast.payment_method === 'cod'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-emerald-100 text-emerald-800'
-                    }`}
-                  >
-                    {newOrderToast.payment_method === 'cod' ? 'COD' : 'Prepaid'}
-                  </span>
-                  <p className="text-xl font-black text-[#18833B] mt-1">
-                    ₹{newOrderToast.total.toLocaleString('en-IN')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedOrder(newOrderToast);
-                    setNewOrderToast(null);
-                  }}
-                  className="flex-1 min-h-[46px] bg-[#18833B] hover:bg-[#12632F] text-white font-black text-sm rounded-xl flex items-center justify-center gap-2 shadow-md cursor-pointer transition-all active:scale-95"
-                >
-                  <span>View &amp; Dispatch Order</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewOrderToast(null)}
-                  className="min-h-[46px] px-4 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs rounded-xl cursor-pointer transition-all active:scale-95"
-                >
-                  Later
-                </button>
+              <div>
+                <span className="text-[11px] font-black uppercase tracking-widest text-[#A6C928] block">
+                  New Order Alert
+                </span>
+                <h2 className="text-xl sm:text-2xl font-black tracking-tight">
+                  Order #{newOrderToast.order_number || newOrderToast.id}
+                </h2>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setAlertMuted((m) => !m)}
+              className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer transition-all active:scale-95"
+            >
+              {alertMuted ? '🔇 Muted' : '🔊 Mute Sound'}
+            </button>
+          </div>
+
+          {/* Center Order Summary Card */}
+          <div className="max-w-xl w-full mx-auto my-6 bg-white text-stone-900 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-stone-100 pb-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                  Customer Details
+                </span>
+                <p className="text-xl font-black text-stone-900 mt-0.5">
+                  {newOrderToast.customer.name}
+                </p>
+                <p className="text-sm font-semibold text-stone-600 mt-1">
+                  {newOrderToast.customer.phone}
+                </p>
+                {(newOrderToast.customer.city || newOrderToast.customer.address) && (
+                  <p className="text-xs text-stone-500 mt-1">
+                    {[newOrderToast.customer.address, newOrderToast.customer.city, newOrderToast.customer.state]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </p>
+                )}
+              </div>
+
+              <div className="text-right shrink-0">
+                <span
+                  className={`inline-block px-3 py-1 rounded-full text-xs font-black uppercase ${
+                    newOrderToast.payment_method === 'cod'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {newOrderToast.payment_method === 'cod' ? '💵 COD' : '💳 Prepaid'}
+                </span>
+                <p className="text-3xl font-black text-[#18833B] mt-2">
+                  ₹{newOrderToast.total.toLocaleString('en-IN')}
+                </p>
+              </div>
+            </div>
+
+            {newOrderToast.items && newOrderToast.items.length > 0 && (
+              <div className="bg-[#F7F6EE] rounded-2xl p-4 space-y-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+                  Items Ordered ({newOrderToast.item_count || newOrderToast.items.length})
+                </span>
+                <ul className="space-y-1.5 text-sm font-semibold text-stone-800">
+                  {newOrderToast.items.map((item, idx) => (
+                    <li key={idx} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{item.name}</span>
+                      <span className="text-stone-500 shrink-0">× {item.quantity}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Action Buttons */}
+          <div className="max-w-xl w-full mx-auto flex flex-col sm:flex-row items-stretch gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOrder(newOrderToast);
+                setNewOrderToast(null);
+                setAlertMuted(false);
+              }}
+              className="flex-1 min-h-[54px] bg-[#A6C928] hover:bg-[#b5d63c] text-emerald-950 font-black text-base rounded-2xl flex items-center justify-center gap-2 shadow-xl cursor-pointer transition-all active:scale-95"
+            >
+              <span>View &amp; Dispatch Order</span>
+              <ChevronRight className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNewOrderToast(null);
+                setAlertMuted(false);
+              }}
+              className="min-h-[54px] px-6 bg-white/15 hover:bg-white/25 text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-95"
+            >
+              <X className="w-5 h-5" />
+              <span>Close Alert</span>
+            </button>
           </div>
         </div>
       )}
