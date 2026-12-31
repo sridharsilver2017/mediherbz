@@ -1438,6 +1438,34 @@ export const AdminPage: React.FC = () => {
                 />
               </div>
             </div>
+
+            {/* Direct UPI Payment Settings */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t border-stone-200">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                  Direct UPI ID (for Checkout)
+                </label>
+                <input
+                  type="text"
+                  value={settings?.upi_id || ''}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, upi_id: e.target.value }))}
+                  placeholder="e.g. 9848125423@ybl or mediherbz@okaxis"
+                  className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm font-mono text-stone-800 focus:outline-hidden focus:border-[#18833B] focus:bg-white"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider">
+                  UPI Payee / Business Name
+                </label>
+                <input
+                  type="text"
+                  value={settings?.upi_name || ''}
+                  onChange={(e) => setSettings((prev) => ({ ...prev, upi_name: e.target.value }))}
+                  placeholder="Mediherbz Herbal"
+                  className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm text-stone-800 focus:outline-hidden focus:border-[#18833B] focus:bg-white"
+                />
+              </div>
+            </div>
           </div>
         )}
 

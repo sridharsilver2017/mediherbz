@@ -97,6 +97,8 @@ export interface BrandSettings {
   contact_email: string;
   support_phone: string;
   address: string;
+  upi_id?: string;
+  upi_name?: string;
   currency: string;
   currency_symbol: string;
   social_links: {

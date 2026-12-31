@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { ShieldCheck, ArrowRight, Lock, CheckCircle2, CreditCard, Banknote, MapPin, Sparkles, Truck, User, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Copy, Check, MapPin, Sparkles, Truck, User, AlertCircle } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 import { useUserStore } from '../store/userStore';
 import { api } from '../api/client';
@@ -51,10 +51,21 @@ export const CheckoutPage: React.FC = () => {
 
   const { profile, getDefaultAddress, addAddress, addOrder, savedAddresses } = useUserStore();
 
-  const [paymentMethod, setPaymentMethod] = useState<'razorpay' | 'cod'>('razorpay');
+  const [paymentMethod] = useState<'upi'>('upi');
+  const [upiId, setUpiId] = useState<string>('9848125423@ybl');
+  const [upiName, setUpiName] = useState<string>('Mediherbz Herbal');
+  const [utrNumber, setUtrNumber] = useState<string>('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.getBrandSettings().then((s) => {
+      if (s?.upi_id) setUpiId(s.upi_id.trim());
+      if (s?.upi_name) setUpiName(s.upi_name.trim());
+    }).catch(() => {});
+  }, []);
 
   const cartSubtotal = subtotal();
   const discountAmount = getDiscountAmount();
@@ -100,21 +111,30 @@ export const CheckoutPage: React.FC = () => {
     });
   };
 
+  const upiPayUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${grandTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Mediherbz Order')}`;
+  const upiQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiPayUrl)}`;
+
+  const handleCopyUpi = () => {
+    navigator.clipboard?.writeText(upiId);
+    setCopiedUpi(true);
+    setTimeout(() => setCopiedUpi(false), 2000);
+  };
+
   const onSubmit = async (data: CheckoutFormValues) => {
     if (items.length === 0) return;
+    const cleanUtr = utrNumber.trim();
+    if (cleanUtr.length < 6) {
+      setOrderError('Please enter your UPI Transaction ID / UTR number after completing payment.');
+      return;
+    }
+
     setProcessing(true);
     setOrderError(null);
 
     try {
-      // 1. If Razorpay selected, simulate or initialize Razorpay transaction
-      let paymentId = '';
-      if (paymentMethod === 'razorpay') {
-        const orderReceipt = `rcpt_${Date.now()}`;
-        const razorpayOrder = await api.createRazorpayOrder(grandTotal, 'INR', orderReceipt);
-        paymentId = `pay_${Date.now()}`;
-      }
+      const paymentId = `upi_${cleanUtr}`;
 
-      // 2. Submit order to live WooCommerce API
+      // Submit order to live WooCommerce API
       const orderPayload = {
         customer: data,
         items: items.map((it) => ({
@@ -195,8 +215,8 @@ export const CheckoutPage: React.FC = () => {
         shipping_carrier: 'Express BlueDart Air',
         tracking_id: `BD-${Math.floor(100000000 + Math.random() * 900000000)}IN`,
         payment_method: paymentMethod,
-        payment_method_title: paymentMethod === 'razorpay' ? 'Razorpay (Online Payment)' : 'Cash on Delivery (COD)',
-        is_paid: paymentMethod === 'razorpay',
+        payment_method_title: `Direct UPI (UTR: ${utrNumber.trim()})`,
+        is_paid: false,
       };
 
       addOrder(orderRecord);
@@ -457,69 +477,81 @@ export const CheckoutPage: React.FC = () => {
           {/* Payment Method Selector */}
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-4">
             <h2 className="font-bold text-base text-[#26352A] border-b border-stone-100 pb-3">
-              2. Select Payment Method
+              2. Pay via Direct UPI
             </h2>
 
-            <div className="space-y-3">
-              <label
-                className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === 'razorpay'
-                    ? 'border-[#18833B] bg-emerald-50/40'
-                    : 'border-stone-200 hover:border-stone-300 bg-white'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="razorpay"
-                    checked={paymentMethod === 'razorpay'}
-                    onChange={() => setPaymentMethod('razorpay')}
-                    className="w-4 h-4 text-[#18833B]"
-                  />
+            <div className="p-5 rounded-2xl border-2 border-[#18833B] bg-emerald-50/40 space-y-5">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Smartphone className="w-5 h-5 text-[#18833B]" />
                   <div>
-                    <span className="font-bold text-xs text-[#26352A] block flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-[#18833B]" /> Razorpay Instant Checkout (Recommended)
+                    <span className="font-bold text-sm text-[#26352A] block">
+                      Direct UPI Payment (GPay / PhonePe / Paytm / BHIM)
                     </span>
-                    <span className="text-[11px] text-stone-500 block mt-0.5">
-                      Google Pay, PhonePe, Paytm UPI, Cards, NetBanking
+                    <span className="text-[11px] text-stone-500 block">
+                      Zero gateway fee • Instant transfer directly to {upiName}
                     </span>
                   </div>
                 </div>
-                <span className="text-[11px] bg-[#A6C928]/30 text-[#12632F] font-bold px-2 py-0.5 rounded-md">
-                  Instant
+                <span className="text-[11px] bg-[#A6C928]/30 text-[#12632F] font-bold px-2.5 py-1 rounded-md">
+                  UPI Direct
                 </span>
-              </label>
+              </div>
 
-              <label
-                className={`p-4 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition-all ${
-                  paymentMethod === 'cod'
-                    ? 'border-[#18833B] bg-emerald-50/40'
-                    : 'border-stone-200 hover:border-stone-300 bg-white'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="cod"
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
-                    className="w-4 h-4 text-[#18833B]"
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center bg-white p-4 rounded-2xl border border-stone-200/80">
+                <div className="sm:col-span-5 flex flex-col items-center justify-center p-2">
+                  <div className="p-2 bg-white border border-stone-200 rounded-xl shadow-xs">
+                    <img
+                      src={upiQrUrl}
+                      alt="UPI Payment QR Code"
+                      className="w-44 h-44 object-contain"
+                    />
+                  </div>
+                  <span className="text-[11px] text-stone-500 mt-2 flex items-center gap-1">
+                    <QrCode className="w-3.5 h-3.5 text-[#18833B]" /> Scan &amp; Pay ₹{grandTotal}
+                  </span>
+                </div>
+
+                <div className="sm:col-span-7 space-y-3 text-xs">
                   <div>
-                    <span className="font-bold text-xs text-[#26352A] block flex items-center gap-1.5">
-                      <Banknote className="w-4 h-4 text-stone-700" /> Cash on Delivery (COD)
-                    </span>
-                    <span className="text-[11px] text-stone-500 block mt-0.5">
-                      Pay cash or scan UPI QR upon arrival at your doorstep
-                    </span>
+                    <p className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">UPI ID</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <code className="px-3 py-2 bg-stone-100 rounded-lg font-mono font-bold text-stone-800 text-xs flex-1 break-all">
+                        {upiId}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpi}
+                        className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedUpi ? <Check className="w-3.5 h-3.5 text-[#18833B]" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedUpi ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <a
+                    href={upiPayUrl}
+                    className="w-full py-2.5 px-4 bg-[#18833B]/10 hover:bg-[#18833B]/20 text-[#12632F] font-bold rounded-xl flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Smartphone className="w-4 h-4" /> Open UPI App to Pay ₹{grandTotal}
+                  </a>
+
+                  <div>
+                    <label className="text-[11px] font-bold text-stone-700 block mb-1">
+                      Enter 12-Digit UPI Transaction ID / UTR *
+                    </label>
+                    <input
+                      type="text"
+                      value={utrNumber}
+                      onChange={(e) => setUtrNumber(e.target.value)}
+                      placeholder="e.g. 436512894512"
+                      required
+                      className="w-full px-3.5 py-2.5 border border-stone-200 rounded-xl text-xs font-mono focus:outline-hidden focus:border-[#18833B]"
+                    />
                   </div>
                 </div>
-                <span className="text-[11px] bg-stone-100 text-stone-600 font-bold px-2 py-0.5 rounded-md">
-                  Doorstep Pay
-                </span>
-              </label>
+              </div>
             </div>
           </div>
         </div>
@@ -596,13 +628,9 @@ export const CheckoutPage: React.FC = () => {
             >
               {processing ? (
                 <span>Confirming Order...</span>
-              ) : paymentMethod === 'razorpay' ? (
-                <>
-                  <Lock className="w-4 h-4" /> Pay ₹{grandTotal} via Razorpay
-                </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4" /> Place Cash on Delivery Order (₹{grandTotal})
+                  <CheckCircle2 className="w-4 h-4" /> Confirm &amp; Place UPI Order (₹{grandTotal})
                 </>
               )}
             </button>
