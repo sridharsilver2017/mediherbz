@@ -304,7 +304,6 @@ export const Header: React.FC = () => {
 
               <Link to="/shop" className="hover:text-[#18833B] transition-colors">Shop All</Link>
               <Link to="/about" className="hover:text-[#18833B] transition-colors">Our Story</Link>
-              <Link to="/quality" className="hover:text-[#18833B] transition-colors">Quality & AYUSH</Link>
               <Link to="/blog" className="hover:text-[#18833B] transition-colors">Wellness Journal</Link>
               <Link to="/contact" className="hover:text-[#18833B] transition-colors">Contact</Link>
             </nav>
@@ -488,14 +487,6 @@ export const Header: React.FC = () => {
                 >
                   <Sparkles className="w-4 h-4 text-[#18833B]" />
                   <span>Our Story &amp; Ingredients</span>
-                </Link>
-                <Link
-                  to="/quality"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-stone-700 font-medium hover:bg-emerald-50 hover:text-[#18833B] transition-colors"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#18833B]" />
-                  <span>Quality &amp; AYUSH Standards</span>
                 </Link>
                 <Link
                   to="/blog"
