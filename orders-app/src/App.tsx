@@ -30,6 +30,7 @@ import {
   requestNotificationPermission,
   registerNotificationWorker,
   subscribeToWebPush,
+  registerNativePush,
   showOrderPushNotification,
   playOrderChime,
 } from './utils/notifications';
@@ -147,13 +148,14 @@ export const App: React.FC = () => {
     }
   }, [auth, statusFilter, fetchOrders]);
 
-  // Register service worker, sync notification permission, and subscribe to background Web Push
+  // Register service worker / native FCM, sync notification permission, and subscribe to background Push
   useEffect(() => {
     registerNotificationWorker();
     const granted = getNotificationPermission();
     setNotificationsEnabled(granted);
     if (granted && auth?.token) {
       subscribeToWebPush(auth.token);
+      registerNativePush(auth.token, () => fetchOrders(true, true));
     }
   }, [auth?.token]);
 
@@ -224,6 +226,7 @@ export const App: React.FC = () => {
     if (granted) {
       if (auth?.token) {
         await subscribeToWebPush(auth.token);
+        await registerNativePush(auth.token, () => fetchOrders(true, true));
       }
       handleTestChime();
     }

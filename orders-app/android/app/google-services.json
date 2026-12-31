@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "378102650031",
+    "project_id": "mediherbz-fffea",
+    "storage_bucket": "mediherbz-fffea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:378102650031:android:018474f88a597d8439305a",
+        "android_client_info": {
+          "package_name": "com.mediherbz.orders"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDSgYP0ziTGDnp3EHXLrK3fVyJlT1fgciI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { Order } from '../types';
 
 let channelCreated = false;
@@ -120,6 +121,62 @@ export const subscribeToWebPush = async (adminToken?: string): Promise<boolean> 
     return subRes.ok;
   } catch (err) {
     console.warn('Web Push subscription error:', err);
+    return false;
+  }
+};
+
+let nativePushRegistered = false;
+
+/**
+ * Register Android native device for Firebase Cloud Messaging (FCM)
+ * so push notifications arrive even when the APK is completely closed/killed.
+ */
+export const registerNativePush = async (
+  adminToken?: string,
+  onOrderEvent?: () => void
+): Promise<boolean> => {
+  if (!Capacitor.isNativePlatform() || !adminToken) return false;
+
+  try {
+    await ensureAndroidChannel();
+    let perm = await PushNotifications.checkPermissions();
+    if (perm.receive !== 'granted') {
+      perm = await PushNotifications.requestPermissions();
+    }
+    if (perm.receive !== 'granted') return false;
+
+    if (!nativePushRegistered) {
+      nativePushRegistered = true;
+
+      await PushNotifications.addListener('registration', async (token) => {
+        try {
+          await fetch(`${WP_API_URL}/push/fcm-subscribe`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${adminToken}`,
+            },
+            body: JSON.stringify({ token: token.value }),
+          });
+        } catch (err) {
+          console.warn('Failed to sync FCM token:', err);
+        }
+      });
+
+      await PushNotifications.addListener('pushNotificationReceived', () => {
+        playOrderChime();
+        onOrderEvent?.();
+      });
+
+      await PushNotifications.addListener('pushNotificationActionPerformed', () => {
+        onOrderEvent?.();
+      });
+    }
+
+    await PushNotifications.register();
+    return true;
+  } catch (err) {
+    console.warn('Native FCM registration error:', err);
     return false;
   }
 };

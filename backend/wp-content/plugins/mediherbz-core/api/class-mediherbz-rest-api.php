@@ -204,6 +204,18 @@ class Mediherbz_REST_API {
             'callback'            => array($this, 'test_admin_push'),
             'permission_callback' => array($this, 'check_admin_permission'),
         ));
+
+        register_rest_route($this->namespace, '/push/fcm-subscribe', array(
+            'methods'             => 'POST',
+            'callback'            => array($this, 'subscribe_fcm_token'),
+            'permission_callback' => array($this, 'check_admin_permission'),
+        ));
+
+        register_rest_route($this->namespace, '/push/fcm-config', array(
+            'methods'             => 'POST',
+            'callback'            => array($this, 'save_fcm_service_account'),
+            'permission_callback' => array($this, 'check_admin_permission'),
+        ));
     }
 
     public function get_health() {
@@ -1759,11 +1771,33 @@ class Mediherbz_REST_API {
     }
 
     public function test_admin_push() {
-        $sent = Mediherbz_Web_Push::broadcast_new_order_push();
+        $web_sent = Mediherbz_Web_Push::broadcast_new_order_push();
+        $fcm_sent = Mediherbz_Web_Push::send_fcm_v1_push(0);
         return rest_ensure_response(array(
-            'success' => true,
-            'sent'    => $sent,
+            'success'  => true,
+            'web_sent' => $web_sent,
+            'fcm_sent' => $fcm_sent,
         ));
+    }
+
+    public function subscribe_fcm_token(WP_REST_Request $request) {
+        $params = $request->get_json_params();
+        $token = $params['token'] ?? '';
+        $saved = Mediherbz_Web_Push::save_fcm_token($token);
+        if (!$saved) {
+            return new WP_Error('invalid_token', 'Invalid FCM device token.', array('status' => 400));
+        }
+        return rest_ensure_response(array('success' => true));
+    }
+
+    public function save_fcm_service_account(WP_REST_Request $request) {
+        $params = $request->get_json_params();
+        if (empty($params['project_id']) || empty($params['client_email']) || empty($params['private_key'])) {
+            return new WP_Error('invalid_service_account', 'Missing required Firebase service account fields.', array('status' => 400));
+        }
+        update_option(Mediherbz_Web_Push::OPT_FCM_SERVICE_ACC, wp_json_encode($params), false);
+        delete_transient('mediherbz_fcm_access_token');
+        return rest_ensure_response(array('success' => true));
     }
 }
 

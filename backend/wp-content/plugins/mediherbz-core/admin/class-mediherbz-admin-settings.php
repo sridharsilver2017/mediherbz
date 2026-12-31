@@ -25,6 +25,24 @@ class Mediherbz_Admin_Settings {
         register_setting('mediherbz_settings_group', 'mediherbz_brand_settings', array(
             'sanitize_callback' => array($this, 'sanitize_settings')
         ));
+        register_setting('mediherbz_settings_group', 'mediherbz_fcm_service_account', array(
+            'sanitize_callback' => array($this, 'sanitize_fcm_service_account')
+        ));
+    }
+
+    public function sanitize_fcm_service_account($input) {
+        $existing = get_option('mediherbz_fcm_service_account', '');
+        $trimmed = trim((string)$input);
+        if (empty($trimmed)) {
+            return $existing; // Keep existing key if left blank on save
+        }
+        $decoded = json_decode($trimmed, true);
+        if (!is_array($decoded) || empty($decoded['project_id']) || empty($decoded['client_email']) || empty($decoded['private_key'])) {
+            add_settings_error('mediherbz_fcm_service_account', 'invalid_fcm_json', 'Invalid Firebase Service Account JSON.');
+            return $existing;
+        }
+        delete_transient('mediherbz_fcm_access_token');
+        return wp_json_encode($decoded);
     }
 
     public function sanitize_settings($input) {
@@ -97,6 +115,20 @@ class Mediherbz_Admin_Settings {
                         <td>
                             <input type="text" name="mediherbz_brand_settings[cors_origins]" value="<?php echo esc_attr($settings['cors_origins'] ?? 'http://localhost:3000,https://www.mediherbz.com'); ?>" class="large-text" />
                             <p class="description">Domains permitted to query <code>/wp-json/mediherbz/v1/</code> via browser fetches.</p>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Firebase Service Account JSON (Android Push)</th>
+                        <td>
+                            <?php
+                            $fcm_raw = get_option('mediherbz_fcm_service_account', '');
+                            $fcm_arr = !empty($fcm_raw) ? json_decode($fcm_raw, true) : null;
+                            if (!empty($fcm_arr['project_id'])) {
+                                echo '<p style="color:#18833B;font-weight:bold;margin-bottom:6px;">✅ Connected to Firebase Project: <code>' . esc_html($fcm_arr['project_id']) . '</code></p>';
+                            }
+                            ?>
+                            <textarea name="mediherbz_fcm_service_account" rows="4" class="large-text code" placeholder="Paste new Firebase Service Account JSON here to set or rotate key (leave blank to keep existing)..."></textarea>
+                            <p class="description">Paste the JSON downloaded from Firebase Console → Project Settings → Service Accounts → Generate new private key.</p>
                         </td>
                     </tr>
                 </table>

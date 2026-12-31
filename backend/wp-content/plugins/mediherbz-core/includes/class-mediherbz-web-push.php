@@ -10,9 +10,11 @@ if (!defined('ABSPATH')) {
 }
 
 class Mediherbz_Web_Push {
-    const OPT_PUBLIC_KEY    = 'mediherbz_vapid_public_key';
-    const OPT_PRIVATE_PEM   = 'mediherbz_vapid_private_pem';
-    const OPT_SUBSCRIPTIONS = 'mediherbz_push_subscriptions';
+    const OPT_PUBLIC_KEY         = 'mediherbz_vapid_public_key';
+    const OPT_PRIVATE_PEM        = 'mediherbz_vapid_private_pem';
+    const OPT_SUBSCRIPTIONS      = 'mediherbz_push_subscriptions';
+    const OPT_FCM_TOKENS         = 'mediherbz_fcm_tokens';
+    const OPT_FCM_SERVICE_ACC    = 'mediherbz_fcm_service_account';
 
     public function __construct() {
         add_action('woocommerce_new_order', array($this, 'on_new_order'), 20, 1);
@@ -215,6 +217,166 @@ class Mediherbz_Web_Push {
     }
 
     /**
+     * Save an Android FCM device token for background native push notifications.
+     */
+    public static function save_fcm_token($token) {
+        $token = sanitize_text_field((string)$token);
+        if (empty($token) || strlen($token) < 20) {
+            return false;
+        }
+        $tokens = get_option(self::OPT_FCM_TOKENS, array());
+        if (!is_array($tokens)) {
+            $tokens = array();
+        }
+        $tokens[$token] = time();
+        if (count($tokens) > 25) {
+            arsort($tokens);
+            $tokens = array_slice($tokens, 0, 25, true);
+        }
+        update_option(self::OPT_FCM_TOKENS, $tokens, false);
+        return true;
+    }
+
+    /**
+     * Obtain a cached Google OAuth2 access token for FCM HTTP v1 using the Firebase Service Account JSON.
+     */
+    private static function get_fcm_access_token($sa) {
+        $cached = get_transient('mediherbz_fcm_access_token');
+        if (!empty($cached)) {
+            return $cached;
+        }
+
+        if (empty($sa['client_email']) || empty($sa['private_key'])) {
+            return '';
+        }
+
+        $now = time();
+        $header = self::base64url_encode(wp_json_encode(array('alg' => 'RS256', 'typ' => 'JWT')));
+        $claims = self::base64url_encode(wp_json_encode(array(
+            'iss'   => $sa['client_email'],
+            'scope' => 'https://www.googleapis.com/auth/firebase.messaging',
+            'aud'   => 'https://oauth2.googleapis.com/token',
+            'iat'   => $now,
+            'exp'   => $now + 3600,
+        )));
+
+        $signing_input = $header . '.' . $claims;
+        $sig = '';
+        if (!openssl_sign($signing_input, $sig, $sa['private_key'], OPENSSL_ALGO_SHA256)) {
+            return '';
+        }
+
+        $jwt = $signing_input . '.' . self::base64url_encode($sig);
+        $res = wp_remote_post('https://oauth2.googleapis.com/token', array(
+            'timeout' => 8,
+            'body'    => array(
+                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                'assertion'  => $jwt,
+            ),
+        ));
+
+        if (is_wp_error($res)) {
+            return '';
+        }
+        $body = json_decode(wp_remote_retrieve_body($res), true);
+        if (!empty($body['access_token'])) {
+            $ttl = max(60, intval($body['expires_in'] ?? 3600) - 300);
+            set_transient('mediherbz_fcm_access_token', $body['access_token'], $ttl);
+            return $body['access_token'];
+        }
+        return '';
+    }
+
+    /**
+     * Send native Android push notification via Firebase Cloud Messaging HTTP v1 API.
+     */
+    public static function send_fcm_v1_push($order_id = 0) {
+        $raw_sa = defined('MEDIHERBZ_FCM_SERVICE_ACCOUNT')
+            ? MEDIHERBZ_FCM_SERVICE_ACCOUNT
+            : get_option(self::OPT_FCM_SERVICE_ACC, '');
+
+        if (empty($raw_sa) && defined('MEDIHERBZ_CORE_PATH')) {
+            $sa_file = MEDIHERBZ_CORE_PATH . 'includes/firebase-service-account.json';
+            if (file_exists($sa_file)) {
+                $raw_sa = file_get_contents($sa_file);
+            }
+        }
+
+        $sa = is_array($raw_sa) ? $raw_sa : json_decode((string)$raw_sa, true);
+        if (empty($sa['project_id'])) {
+            return 0;
+        }
+
+        $tokens = get_option(self::OPT_FCM_TOKENS, array());
+        if (empty($tokens) || !is_array($tokens)) {
+            return 0;
+        }
+
+        $access_token = self::get_fcm_access_token($sa);
+        if (empty($access_token)) {
+            return 0;
+        }
+
+        $title = '🔔 New Mediherbz Order!';
+        $body  = 'A customer just placed an order. Tap to open & dispatch.';
+        if ($order_id && function_exists('wc_get_order')) {
+            $order = wc_get_order($order_id);
+            if ($order) {
+                $title = '🔔 New Order #' . $order->get_order_number();
+                $body  = $order->get_formatted_billing_full_name() . ' ordered ₹' . $order->get_total() . ' (' . strtoupper($order->get_payment_method()) . '). Tap to dispatch!';
+            }
+        }
+
+        $url = 'https://fcm.googleapis.com/v1/projects/' . rawurlencode($sa['project_id']) . '/messages:send';
+        $sent = 0;
+        $changed = false;
+
+        foreach (array_keys($tokens) as $token) {
+            $res = wp_remote_post($url, array(
+                'timeout' => 6,
+                'headers' => array(
+                    'Authorization' => 'Bearer ' . $access_token,
+                    'Content-Type'  => 'application/json',
+                ),
+                'body' => wp_json_encode(array(
+                    'message' => array(
+                        'token' => $token,
+                        'notification' => array(
+                            'title' => $title,
+                            'body'  => $body,
+                        ),
+                        'android' => array(
+                            'priority' => 'HIGH',
+                            'notification' => array(
+                                'channel_id' => 'orders_channel',
+                                'sound'      => 'default',
+                            ),
+                        ),
+                        'data' => array(
+                            'order_id' => (string)$order_id,
+                        ),
+                    ),
+                )),
+            ));
+
+            if (is_wp_error($res)) continue;
+            $code = wp_remote_retrieve_response_code($res);
+            if ($code >= 200 && $code < 300) {
+                $sent++;
+            } elseif ($code === 404 || $code === 400) {
+                unset($tokens[$token]);
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            update_option(self::OPT_FCM_TOKENS, $tokens, false);
+        }
+
+        return $sent;
+    }
+
+    /**
      * Triggered when a new WooCommerce order is created (deduplicated per order).
      */
     public function on_new_order($order_id) {
@@ -225,5 +387,6 @@ class Mediherbz_Web_Push {
         }
         set_transient($transient_key, 1, 10 * MINUTE_IN_SECONDS);
         self::broadcast_new_order_push();
+        self::send_fcm_v1_push($order_id);
     }
 }

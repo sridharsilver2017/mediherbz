@@ -8,3 +8,8 @@ dist/
 
 
 mediherbz-orders.apk
+*firebase-adminsdk*.json
+firebase-service-account.json
+backend/wp-content/plugins/mediherbz-core.zip
+*firebase-adminsdk*.json
+firebase-service-account.json
