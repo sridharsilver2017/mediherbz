@@ -14,6 +14,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { TrackOrderPage } from './pages/TrackOrderPage';
 import { WishlistPage } from './pages/WishlistPage';
 import { AboutPage } from './pages/AboutPage';
+import { PolicyPage } from './pages/PolicyPage';
 import { BlogPage } from './pages/BlogPage';
 import { BlogDetailPage } from './pages/BlogDetailPage';
 import { ContactPage } from './pages/ContactPage';
@@ -118,6 +119,10 @@ const AppContent: React.FC = () => {
               <Route path="/wishlist" element={<WishlistPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/quality" element={<AboutPage />} />
+              <Route path="/shipping-policy" element={<PolicyPage wpSlug="shipping-policy" fallbackTitle="Shipping Policy" />} />
+              <Route path="/refund-policy" element={<PolicyPage wpSlug="refund-and-returns-policy" fallbackTitle="Refund and Returns Policy" />} />
+              <Route path="/privacy-policy" element={<PolicyPage wpSlug="privacy-policy-2" fallbackTitle="Privacy Policy" />} />
+              <Route path="/terms" element={<PolicyPage wpSlug="terms-conditions" fallbackTitle="Terms & Conditions" />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:slug" element={<BlogDetailPage />} />
               <Route path="/contact" element={<ContactPage />} />
@@ -160,6 +165,10 @@ const AppContent: React.FC = () => {
           <Route path="/wishlist" element={<WishlistPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/quality" element={<AboutPage />} />
+          <Route path="/shipping-policy" element={<PolicyPage wpSlug="shipping-policy" fallbackTitle="Shipping Policy" />} />
+          <Route path="/refund-policy" element={<PolicyPage wpSlug="refund-and-returns-policy" fallbackTitle="Refund and Returns Policy" />} />
+          <Route path="/privacy-policy" element={<PolicyPage wpSlug="privacy-policy-2" fallbackTitle="Privacy Policy" />} />
+          <Route path="/terms" element={<PolicyPage wpSlug="terms-conditions" fallbackTitle="Terms & Conditions" />} />
           <Route path="/blog" element={<BlogPage />} />
           <Route path="/blog/:slug" element={<BlogDetailPage />} />
           <Route path="/contact" element={<ContactPage />} />
