@@ -166,7 +166,7 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
     // Attempt 1: Fetch live WooCommerce products with real live prices from WooCommerce Store API
     try {
       const siteRoot = WP_API_URL.split('/wp-json/')[0];
-      const cb = Math.floor(Date.now() / 60000);
+      const cb = Math.floor(Date.now() / 15000);
       const wcRes = await fetch(`${siteRoot}/wp-json/wc/store/v1/products?per_page=50&_cb=${cb}`, {
         cache: 'no-store',
       });
@@ -263,7 +263,7 @@ async function fetchLiveCategoriesNetwork(): Promise<ProductCategory[]> {
     let cats: ProductCategory[] = [];
     try {
       const siteRoot = WP_API_URL.split('/wp-json/')[0];
-      const cb = Math.floor(Date.now() / 60000);
+      const cb = Math.floor(Date.now() / 15000);
       const wcCatRes = await fetch(`${siteRoot}/wp-json/wc/store/v1/products/categories?per_page=50&_cb=${cb}`, {
         cache: 'no-store',
       });
@@ -617,8 +617,10 @@ export const api = {
 
     // 2. Query live product by slug directly from WooCommerce backend
     try {
-      const siteRoot = WP_API_URL.split('/wp-json/')[0];
-      const res = await fetch(`${WP_API_URL}/products/slug/${encodeURIComponent(slug)}`);
+      const cb = Math.floor(Date.now() / 15000);
+      const res = await fetch(`${WP_API_URL}/products/slug/${encodeURIComponent(slug)}?_cb=${cb}`, {
+        cache: 'no-store',
+      });
       if (res.ok) {
         const liveP = await res.json();
         if (liveP && liveP.id) {
