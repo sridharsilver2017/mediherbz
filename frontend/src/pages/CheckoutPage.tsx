@@ -77,29 +77,49 @@ export const CheckoutPage: React.FC = () => {
   const shippingFee = getShippingFee();
   const grandTotal = getGrandTotal();
 
-  // Pre-fill with default address or profile
+  // Pre-fill with browser-saved address, default address, or profile
   const defaultAddr = getDefaultAddress();
+  const savedBrowserAddr = (() => {
+    try {
+      const raw = localStorage.getItem('mediherbz_checkout_address');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors },
   } = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema) as any,
     defaultValues: {
-      firstName: defaultAddr?.first_name || profile?.first_name || '',
-      lastName: defaultAddr?.last_name || profile?.last_name || '',
-      email: defaultAddr?.email || profile?.email || '',
-      phone: defaultAddr?.phone || profile?.phone || '',
-      address: defaultAddr?.address_1 || '',
-      city: defaultAddr?.city || '',
-      state: defaultAddr?.state || '',
-      postcode: defaultAddr?.postcode || '',
+      firstName: savedBrowserAddr?.firstName || defaultAddr?.first_name || profile?.first_name || '',
+      lastName: savedBrowserAddr?.lastName || defaultAddr?.last_name || profile?.last_name || '',
+      email: savedBrowserAddr?.email || defaultAddr?.email || profile?.email || '',
+      phone: savedBrowserAddr?.phone || defaultAddr?.phone || profile?.phone || '',
+      address: savedBrowserAddr?.address || defaultAddr?.address_1 || '',
+      city: savedBrowserAddr?.city || defaultAddr?.city || '',
+      state: savedBrowserAddr?.state || defaultAddr?.state || '',
+      postcode: savedBrowserAddr?.postcode || defaultAddr?.postcode || '',
       country: 'India',
       saveAddress: true,
     },
   });
+
+  useEffect(() => {
+    const subscription = watch((values) => {
+      if (values.saveAddress !== false) {
+        try {
+          localStorage.setItem('mediherbz_checkout_address', JSON.stringify(values));
+        } catch {}
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [watch]);
 
   const selectSavedAddress = (addr: any) => {
     reset({
@@ -146,11 +166,13 @@ export const CheckoutPage: React.FC = () => {
     if (items.length === 0) return;
 
     if (!showUpiStep) {
+      if (data.saveAddress !== false) {
+        try {
+          localStorage.setItem('mediherbz_checkout_address', JSON.stringify(data));
+        } catch {}
+      }
       setOrderError(null);
       setShowUpiStep(true);
-      setTimeout(() => {
-        document.getElementById('upi-payment-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
       return;
     }
 
