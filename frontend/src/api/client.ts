@@ -233,12 +233,12 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
       console.warn('[Mediherbz API] Store API failed, using fallback', err);
     }
 
-    if (list.length === 0) {
-      list = [...INITIAL_PRODUCTS];
+    if (list.length > 0) {
+      setCached('products', list);
+      return list;
     }
 
-    setCached('products', list);
-    return list;
+    return [...INITIAL_PRODUCTS];
   })().finally(() => {
     inFlightRequests.delete('products');
   });
@@ -377,6 +377,16 @@ async function fetchLiveBlogsNetwork(): Promise<BlogPost[]> {
 
   inFlightRequests.set('blogs', promise);
   return promise;
+}
+
+export function getCachedProducts(): Product[] | null {
+  const cached = getCached<Product[]>('products');
+  return cached && cached.length > 0 ? cached : null;
+}
+
+export function getCachedCategories(): ProductCategory[] | null {
+  const cached = getCached<ProductCategory[]>('categories');
+  return cached && cached.length > 0 ? cached : null;
 }
 
 export function getCachedProductBySlug(slug?: string): Product | null {

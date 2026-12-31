@@ -3,8 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { Filter, SlidersHorizontal, ArrowUpDown, X } from 'lucide-react';
 import { ProductCard } from '../components/product/ProductCard';
 import { Product, ProductCategory } from '../types';
-import { api } from '../api/client';
-import { INITIAL_PRODUCTS, INITIAL_CATEGORIES } from '../data/mockData';
+import { api, getCachedProducts, getCachedCategories } from '../api/client';
+import { INITIAL_CATEGORIES } from '../data/mockData';
 
 export const ShopPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -13,16 +13,19 @@ export const ShopPage: React.FC = () => {
   const currentSort = searchParams.get('sort') || 'default';
 
   const [products, setProducts] = useState<Product[]>(() => {
-    let list = [...INITIAL_PRODUCTS];
+    const cached = getCachedProducts();
+    if (!cached) return [];
+    let list = [...cached];
     if (selectedCategory !== 'all') {
       list = list.filter((p) => p.categories.some((c) => c.slug === selectedCategory));
     }
     return list;
   });
-  const [categories, setCategories] = useState<ProductCategory[]>(() =>
-    INITIAL_CATEGORIES.filter((c) => (c.count || 0) > 0)
-  );
-  const [loading, setLoading] = useState(false);
+  const [categories, setCategories] = useState<ProductCategory[]>(() => {
+    const cachedCats = getCachedCategories();
+    return (cachedCats || INITIAL_CATEGORIES).filter((c) => (c.count || 0) > 0);
+  });
+  const [loading, setLoading] = useState(() => !getCachedProducts());
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   useEffect(() => {
@@ -182,7 +185,23 @@ export const ShopPage: React.FC = () => {
           </div>
 
           {/* Products Grid */}
-          {products.length === 0 ? (
+          {loading && products.length === 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="bg-white rounded-3xl border border-stone-200/80 overflow-hidden animate-pulse"
+                >
+                  <div className="aspect-square bg-stone-100" />
+                  <div className="p-4 space-y-3">
+                    <div className="h-3 w-20 bg-stone-100 rounded-full" />
+                    <div className="h-4 w-3/4 bg-stone-100 rounded-full" />
+                    <div className="h-4 w-1/3 bg-stone-100 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : products.length === 0 ? (
             <div className="bg-white rounded-3xl border border-stone-200 p-12 text-center space-y-4">
               <p className="text-4xl">🌿</p>
               <h3 className="text-lg font-bold text-stone-800">No herbal products matched your criteria</h3>

@@ -208,7 +208,7 @@ export const Header: React.FC = () => {
 
         {/* Main Navigation Bar */}
         <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 w-full max-w-full">
-          <div className="flex items-center justify-between h-14 sm:h-20 gap-1.5 sm:gap-4 w-full">
+          <div className="relative flex items-center justify-between h-14 sm:h-20 gap-1.5 sm:gap-4 w-full">
             
             {/* Mobile Menu Button - Prominent touch target with state indication */}
             <div className="flex items-center lg:hidden shrink-0">
@@ -240,8 +240,8 @@ export const Header: React.FC = () => {
               </Link>
             </div>
 
-            {/* Desktop Nav Links */}
-            <nav className="hidden lg:flex items-center gap-8 text-sm font-semibold text-[#26352A]">
+            {/* Desktop Nav Links - Centered relative to the header container */}
+            <nav className="hidden lg:flex lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-6 xl:gap-8 text-sm font-semibold text-[#26352A] whitespace-nowrap">
               <Link to="/" className="hover:text-[#18833B] transition-colors">Home</Link>
               
               {/* Category Dropdown */}
