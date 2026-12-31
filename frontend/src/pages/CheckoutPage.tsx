@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { ShieldCheck, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Copy, Check, Upload, X, MapPin, Sparkles, Truck, User, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Copy, Check, Upload, X, Trash2, MapPin, Sparkles, Truck, User, AlertCircle } from 'lucide-react';
 import { useCartStore } from '../store/cartStore';
 import { useUserStore } from '../store/userStore';
 import { api } from '../api/client';
@@ -120,6 +120,25 @@ export const CheckoutPage: React.FC = () => {
     });
     return () => subscription.unsubscribe();
   }, [watch]);
+
+  const handleClearAddress = () => {
+    try {
+      localStorage.removeItem('mediherbz_checkout_address');
+    } catch {}
+    reset({
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      address: '',
+      city: '',
+      state: '',
+      postcode: '',
+      country: 'India',
+      notes: '',
+      saveAddress: true,
+    });
+  };
 
   const selectSavedAddress = (addr: any) => {
     reset({
@@ -449,9 +468,18 @@ export const CheckoutPage: React.FC = () => {
           )}
 
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-5">
-            <h2 className="font-bold text-base text-[#26352A] border-b border-stone-100 pb-3 flex items-center gap-2">
-              <span>Customer &amp; Shipping Address</span>
-            </h2>
+            <div className="border-b border-stone-100 pb-3 flex items-center justify-between gap-2">
+              <h2 className="font-bold text-base text-[#26352A]">
+                Customer &amp; Shipping Address
+              </h2>
+              <button
+                type="button"
+                onClick={handleClearAddress}
+                className="text-[11px] font-semibold text-stone-500 hover:text-red-600 flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Clear Address
+              </button>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
