@@ -106,6 +106,7 @@ export const ProductDetailPage: React.FC = () => {
     async function loadData() {
       if (!slug) return;
       if (!product || product.slug !== slug) {
+        setProduct(null);
         setLoading(true);
       }
 
@@ -290,6 +291,7 @@ export const ProductDetailPage: React.FC = () => {
         <div className="lg:col-span-6 space-y-3 sm:space-y-4">
           <div className="aspect-square rounded-2xl sm:rounded-3xl overflow-hidden bg-white border border-stone-200/80 shadow-md relative group">
             <img
+              key={product.images[selectedImage]?.src || product.images[0]?.src || product.id}
               src={product.images[selectedImage]?.src || product.images[0]?.src}
               alt={product.images[selectedImage]?.alt || product.name}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
