@@ -25,13 +25,13 @@ export const AboutPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
         <div className="space-y-4">
           <h2 className="text-2xl font-bold font-serif text-[#26352A]">
-            The Sacred Kshir Pak Method
+            Who we are
           </h2>
           <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            In modern commercial production, cosmetic oils are typically mass-produced in high-speed blenders using petroleum by-products like liquid paraffin and synthetic fragrances. At Mediherbz, we refuse these shortcuts.
+            MEDIHERBZ HERBAL products &amp; aroma oils are made from unique combination of pure 100% natural plant ingredients for beauty care &amp; are specially formulated with pure 100% natural and essential aromatic oils to heal and beautify, offering gentle and effective alternative for body and mind care.
           </p>
           <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-            We faithfully adhere to the classical Kshir Pak Vidhi described in the Charaka Samhita. Hand-picked whole herbs—including wild Bhringraj, Brahmi, and Amalaki—are simmered slowly with cow’s milk and cold-pressed unrefined sesame oil over 72 hours. This gentle extraction draws out lipid-soluble phyto-nutrients without burning or degrading vital enzymes.
+            Our wide range of herbal products available across India in all retail shops and cosmetics outlets.
           </p>
         </div>
 
