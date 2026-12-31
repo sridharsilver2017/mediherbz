@@ -428,7 +428,7 @@ export const CheckoutPage: React.FC = () => {
 
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-5">
             <h2 className="font-bold text-base text-[#26352A] border-b border-stone-100 pb-3 flex items-center gap-2">
-              <span>1. Customer &amp; Shipping Address</span>
+              <span>Customer &amp; Shipping Address</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -545,7 +545,7 @@ export const CheckoutPage: React.FC = () => {
           {showUpiStep && (
           <div id="upi-payment-section" className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-4">
             <h2 className="font-bold text-base text-[#26352A] border-b border-stone-100 pb-3">
-              2. Pay via Direct UPI
+              Pay via Direct UPI
             </h2>
 
             <div className="p-5 rounded-2xl border-2 border-[#18833B] bg-emerald-50/40 space-y-5">
@@ -661,7 +661,7 @@ export const CheckoutPage: React.FC = () => {
         <div className="lg:col-span-5 space-y-6">
           <div className="bg-white p-6 sm:p-8 rounded-3xl border border-stone-200/80 shadow-xs space-y-5 sticky top-28">
             <h2 className="font-bold text-base text-[#26352A] border-b border-stone-100 pb-3">
-              3. Order Summary ({items.length} items)
+              Order Summary ({items.length} {items.length === 1 ? 'item' : 'items'})
             </h2>
 
             <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
