@@ -207,6 +207,12 @@ async function fetchLiveProductsNetwork(): Promise<Product[]> {
   return promise;
 }
 
+const CATEGORY_IMAGE_FALLBACKS: Record<string, string> = {
+  'body-care': 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg',
+  'hair-care': 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/Herbal_Hair_Oil.jpg',
+  'skin-care': 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/Fair_glow.jpg',
+};
+
 // Single-flight live category fetcher
 async function fetchLiveCategoriesNetwork(): Promise<ProductCategory[]> {
   if (inFlightRequests.has('categories')) {
@@ -234,7 +240,7 @@ async function fetchLiveCategoriesNetwork(): Promise<ProductCategory[]> {
                 slug: c.slug,
                 description: c.description || matchingSeed?.description,
                 count: Number(c.count),
-                image: optimizeImageUrl(c.image?.src || matchingSeed?.image || 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg'),
+                image: optimizeImageUrl(c.image?.src || CATEGORY_IMAGE_FALLBACKS[c.slug] || matchingSeed?.image || 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg'),
               };
             });
         }
@@ -256,7 +262,7 @@ async function fetchLiveCategoriesNetwork(): Promise<ProductCategory[]> {
                   slug: c.slug,
                   description: c.description || matchingSeed?.description,
                   count: Number(c.count),
-                  image: optimizeImageUrl(matchingSeed?.image || 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg'),
+                  image: optimizeImageUrl(CATEGORY_IMAGE_FALLBACKS[c.slug] || matchingSeed?.image || 'https://dev-medinerbz.pantheonsite.io/wp-content/uploads/2026/12/soaps.jpg'),
                 };
               });
           }
