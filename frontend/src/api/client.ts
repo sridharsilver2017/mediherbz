@@ -850,7 +850,7 @@ export const api = {
   createOrder: async (orderPayload: {
     customer: any;
     items: any[];
-    payment_method: 'razorpay' | 'cod';
+    payment_method: 'razorpay' | 'cod' | 'upi';
     payment_id?: string;
     coupon?: string;
     discount_total: number;
@@ -913,7 +913,7 @@ export const api = {
             tracking_id: o.tracking_id || '',
             tracking_url: o.tracking_url || `https://mediherbz.pages.dev/track-order?order=${encodeURIComponent(o.order_number)}`,
             payment_method: o.payment_method || 'cod',
-            payment_method_title: o.payment_method_title || (o.payment_method === 'cod' ? 'Cash on Delivery' : 'Prepaid (Razorpay)'),
+            payment_method_title: o.payment_method_title || (o.payment_method === 'cod' ? 'Cash on Delivery' : o.payment_method === 'upi' ? 'Direct UPI' : 'Prepaid (Razorpay)'),
             is_paid: Boolean(o.is_paid),
           }));
         }
