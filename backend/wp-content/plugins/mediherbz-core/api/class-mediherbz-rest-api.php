@@ -528,6 +528,22 @@ class Mediherbz_REST_API {
             return new WP_Error('wc_missing', 'WooCommerce is not available.', array('status' => 500));
         }
 
+        if ($payment_method === 'upi' && !empty($payment_id)) {
+            $existing_utr_orders = wc_get_orders(array(
+                'meta_key'   => '_mediherbz_upi_utr',
+                'meta_value' => $payment_id,
+                'limit'      => 1,
+                'return'     => 'ids',
+            ));
+            if (!empty($existing_utr_orders)) {
+                return new WP_Error(
+                    'duplicate_utr',
+                    'This UPI Transaction ID / UTR has already been used for another order.',
+                    array('status' => 409)
+                );
+            }
+        }
+
         $order = wc_create_order();
 
         foreach ($items as $item) {
@@ -574,6 +590,12 @@ class Mediherbz_REST_API {
             $order->set_payment_method_title('Razorpay (Online Payment)');
             $order->payment_complete($payment_id);
             $order->update_status('processing', 'Paid via Razorpay: ' . $payment_id);
+        } elseif ($payment_method === 'upi') {
+            $order->set_payment_method('upi');
+            $order->set_payment_method_title('Direct UPI (' . $payment_id . ')');
+            $order->set_transaction_id($payment_id);
+            $order->update_meta_data('_mediherbz_upi_utr', $payment_id);
+            $order->update_status('on-hold', 'Awaiting UPI payment verification: ' . $payment_id);
         } else {
             $order->set_payment_method('cod');
             $order->set_payment_method_title('Cash on Delivery (COD)');

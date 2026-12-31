@@ -144,10 +144,17 @@ export const CheckoutPage: React.FC = () => {
   const onSubmit = async (data: CheckoutFormValues) => {
     if (items.length === 0) return;
     const cleanUtr = utrNumber.trim();
-    if (cleanUtr.length < 6) {
-      setOrderError('Please enter your 12-digit UPI Transaction ID / UTR number after completing payment.');
+    if (!/^[A-Za-z0-9]{12,22}$/.test(cleanUtr)) {
+      setOrderError('Please enter a valid 12-digit UPI Transaction ID / UTR number (letters/numbers only, 12–22 characters).');
       return;
     }
+    try {
+      const usedUtrs: string[] = JSON.parse(localStorage.getItem('mediherbz_used_utrs') || '[]');
+      if (usedUtrs.includes(cleanUtr.toUpperCase())) {
+        setOrderError('This UPI Transaction ID / UTR has already been used. Please enter a new transaction ID.');
+        return;
+      }
+    } catch {}
     if (!proofPreview) {
       setOrderError('Please upload your UPI payment screenshot / proof.');
       return;
@@ -247,6 +254,14 @@ export const CheckoutPage: React.FC = () => {
         payment_method_title: `Direct UPI (UTR: ${utrNumber.trim()})`,
         is_paid: false,
       };
+
+      try {
+        const usedUtrs: string[] = JSON.parse(localStorage.getItem('mediherbz_used_utrs') || '[]');
+        if (!usedUtrs.includes(cleanUtr.toUpperCase())) {
+          usedUtrs.push(cleanUtr.toUpperCase());
+          localStorage.setItem('mediherbz_used_utrs', JSON.stringify(usedUtrs.slice(-50)));
+        }
+      } catch {}
 
       addOrder(orderRecord);
       clearCart();
