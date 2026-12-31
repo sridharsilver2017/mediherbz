@@ -379,6 +379,13 @@ async function fetchLiveBlogsNetwork(): Promise<BlogPost[]> {
   return promise;
 }
 
+export function getCachedProductBySlug(slug?: string): Product | null {
+  if (!slug) return null;
+  const cached = getCached<Product[]>('products');
+  if (!cached || cached.length === 0) return null;
+  return cached.find((p) => p.slug === slug || p.slug.includes(slug) || slug.includes(p.slug)) || null;
+}
+
 export const api = {
   // Brand & General Settings
   getBrandSettings: async (): Promise<BrandSettings> => {

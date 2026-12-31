@@ -22,7 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Product, ProductVariation, ProductReview } from '../types';
-import { api } from '../api/client';
+import { api, getCachedProductBySlug } from '../api/client';
 import { INITIAL_PRODUCTS } from '../data/mockData';
 import { useCartStore } from '../store/cartStore';
 import { useWishlistStore } from '../store/wishlistStore';
@@ -31,9 +31,9 @@ import { ProductCard } from '../components/product/ProductCard';
 export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
 
-  // Quick seed match for instant zero-flash initial render
+  // Quick cached or seed match for instant zero-flash initial render
   const initialMatch = slug
-    ? INITIAL_PRODUCTS.find((p) => p.slug === slug || p.slug.includes(slug) || slug.includes(p.slug))
+    ? (getCachedProductBySlug(slug) || INITIAL_PRODUCTS.find((p) => p.slug === slug || p.slug.includes(slug) || slug.includes(p.slug)))
     : null;
 
   const [product, setProduct] = useState<Product | null>(initialMatch || null);
@@ -105,7 +105,11 @@ export const ProductDetailPage: React.FC = () => {
 
     async function loadData() {
       if (!slug) return;
-      if (!product || product.slug !== slug) {
+      const instant = getCachedProductBySlug(slug);
+      if (instant) {
+        setProduct(instant);
+        setLoading(false);
+      } else if (!product || product.slug !== slug) {
         setProduct(null);
         setLoading(true);
       }
